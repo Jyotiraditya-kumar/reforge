@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="./src/index.css">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Forge | Neural Mastery</title>
+    
+    <style>
+      html, body {
+        background-color: #0f172a; 
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        width: 100%;
+      }
+
+      #root {
+        background-color: #0f172a;
+        height: 100%;
+      }
+
+      .pre-loader {
+        position: fixed;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        background-color: #0f172a;
+        z-index: 9999;
+      }
+
+      .spinner {
+        width: 32px;
+        height: 32px;
+        border: 2px solid rgba(99, 102, 241, 0.2);
+        border-top-color: #6366f1;
+        border-radius: 50%;
+        animation: spin 0.8s linear infinite;
+      }
+
+      @keyframes spin {
+        to { transform: rotate(360deg); }
+      }
+    </style>
+  </head>
+  <body>
+    <div id="root">
+      <div class="pre-loader">
+        <div class="spinner"></div>
+        <div style="margin-top: 16px; color: #64748b; font-family: ui-monospace, monospace; font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase;">
+          Connecting to Vault...
+        </div>
+      </div>
+    </div>
+
+    <footer style="opacity: 0.01; position: absolute; bottom: 0;">
+      <a href="/privacy">Privacy Policy</a>
+    </footer>
+    <script type="module" src="/src/main.jsx"></script>
+  </body>
+</html>
