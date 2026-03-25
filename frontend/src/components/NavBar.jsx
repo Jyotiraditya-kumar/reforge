@@ -191,7 +191,7 @@ export default function Navbar() {
               </div>
             ) : (
               <Link to="/login" className="px-5 py-2 bg-orange-600 text-white text-[10px] font-black uppercase tracking-widest rounded-xl shadow-lg shadow-orange-600/20 hover:bg-orange-500 transition-all">
-                Initialize
+                Login
               </Link>
             )}
           </div>

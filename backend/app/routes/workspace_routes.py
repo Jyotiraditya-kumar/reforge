@@ -88,7 +88,7 @@ def get_workspace_tags(ws_id):
     if grouping_id:
         tag_query = tag_query.join(Tag.problems).join(Problem.groupings).filter(Grouping.id.in_(relevant_group_ids))
     
-    all_filters = [t.to_dict() for t in tag_query.distinct().all()]
+    all_filters = [t.to_dict() for t in tag_query.distinct().order_by(Tag.name).all()]
 
     virtual_defs = config.get('virtual_filters', [])
     for v_def in virtual_defs:

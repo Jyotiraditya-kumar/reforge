@@ -52,9 +52,31 @@ def migrate():
     problem_map = {}
     up_map = {}
 
-    # 1. Initialize Sectors with Default Configs
-    dsa_config={"color": "indigo", "fields": ["difficulty", "company"], "labels": {"grouping": "Patterns"}, "curated_lists": [{"id": "lc", "label": "LeetCode Lists", "options": [{"label": "Blind 75", "value": "blind75"}]}], "virtual_filters": [{"path": "company", "label": "Company", "tag_type": "company"}], "filterable_tag_types": ["topic", "company"]}
-    gate_config={"color": "violet", "fields": ["marks", "year"], "labels": {"grouping": "Subjects"}, "curated_lists": [], "virtual_filters": [{"path": "year", "label": "Year", "tag_type": "year"}, {"path": "marks", "label": "Marks", "tag_type": "marks"}], "filterable_tag_types": ["topic", "year", "marks"]}
+    dsa_config = {
+        "color": "indigo",
+        "fields": ["difficulty", "company"],
+        "labels": {"grouping": "Patterns"},
+        "curated_lists": [
+            {
+                "id": "lc",
+                "label": "LeetCode Lists",
+                "options": [{"label": "Blind 75", "value": "blind75"},{"label": "NeetCode 150", "value": "neetcode150"}],
+            }
+        ],
+        "virtual_filters": [{ "label": 'Difficulty', "tag_type": 'difficulty', "path": 'difficulty' }],
+        "filterable_tag_types": ["topic", "company",'difficulty'],
+    }
+    gate_config = {
+        "color": "violet",
+        "fields": ["marks", "year"],
+        "labels": {"grouping": "Subjects"},
+        "curated_lists": [],
+        "virtual_filters": [
+            {"path": "year", "label": "Year", "tag_type": "year"},
+            {"path": "marks", "label": "Marks", "tag_type": "marks"},
+        ],
+        "filterable_tag_types": ["topic", "year", "marks"],
+    }
 
     dsa_ws = db.session.query(Workspace).filter_by(key="dsa").first()
     if not dsa_ws:
@@ -85,7 +107,8 @@ def migrate():
         p_query = text("""
             SELECT p.id as old_id, p.title, p.link, p.is_locked, d.name as diff, 
                    sub.name as sub_name, pat.name as pat_name,is_blind75, is_neetcode150,review_interval,title_slug,mirror_links,
-                   ARRAY(SELECT t.name FROM tag t JOIN problem_tags pt ON t.id = pt.tag_id WHERE pt.problem_id = p.id) as tags
+                   ARRAY(SELECT t.name FROM tag t JOIN problem_tags pt ON t.id = pt.tag_id WHERE pt.problem_id = p.id) as tags,
+                   ARRAY(SELECT c.name FROM company c JOIN company_tags pc ON c.id = pc.company_id WHERE pc.problem_id = p.id) as company_names
             FROM problem p
             LEFT JOIN difficulty d ON p.difficulty_id = d.id
             LEFT JOIN subtopic_problems sp ON p.id = sp.problem_id
@@ -96,7 +119,7 @@ def migrate():
         for p in problems:
             # Check if problem already created in this migration run
             new_p = problem_map.get(p.old_id)
-            
+
             if not new_p:
                 new_p = Problem(
                     workspace_id=dsa_ws.id,
@@ -107,15 +130,18 @@ def migrate():
                 db.session.add(new_p)
                 db.session.flush()
                 problem_map[p.old_id] = new_p
-                
+
                 # Tags only need to be added once per problem
                 for t_name in p.tags:
                     new_p.tags.append(get_or_create_tag(t_name, dsa_ws.id))
+                for c_name in p.company_names:
+                    comp_obj = get_or_create_tag(c_name, dsa_ws.id, tag_type="company")
+                    new_p.tags.append(comp_obj)
 
             # Handle Groupings (Topic -> Subject hierarchy)
-            parent_grp = get_or_create_grouping(p.pat_name or "General", dsa_ws.id)
+            parent_grp = get_or_create_grouping(p.pat_name or "General DSA", dsa_ws.id)
             final_grp = get_or_create_grouping(p.sub_name, dsa_ws.id, parent_id=parent_grp.id) if p.sub_name else parent_grp
-            
+
             # Add to many-to-many relationship if not already linked
             if final_grp and final_grp not in new_p.groupings:
                 new_p.groupings.append(final_grp)
