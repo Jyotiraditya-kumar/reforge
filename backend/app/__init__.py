@@ -1,18 +1,15 @@
 from flask import Flask, session
-from flask_cors import CORS
-from flask_migrate import Migrate
-from flask_login import LoginManager,current_user
-from .models import db, User
-from .config import Config
-from authlib.integrations.flask_client import OAuth
-from pathlib import Path
+from flask_login import current_user
+from app.models import db, User
+from app.config import Config
 from app.extensions import cors,oauth,migrate,login_manager
-
+from werkzeug.middleware.proxy_fix import ProxyFix
 
 
 
 def create_app():
     app = Flask(__name__)
+    app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
     @app.before_request
     def before_request():
         if current_user.is_authenticated:
