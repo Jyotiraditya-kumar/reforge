@@ -58,11 +58,16 @@ def login():
     return (jsonify({"msg": "Bad username or password"}), 401)
 
 
+import os
+from flask import url_for
+
 @auth_bp.route("/login/google")
 def google_login():
-    try:
-        redirect_uri = url_for("auth.google_callback", _external=True)
-    except:
+    callback_path = url_for("api/auth.google_callback", _external=False)
+    base_url = os.getenv("FRONTEND_URL")
+    if base_url:
+        redirect_uri = f"{base_url.rstrip('/')}{callback_path}"
+    else:
         redirect_uri = url_for("api/auth.google_callback", _external=True)
     return oauth.google.authorize_redirect(redirect_uri)
 
