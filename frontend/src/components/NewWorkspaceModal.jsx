@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { 
   Settings2, Palette, Layout, Tags, Check, 
-  ChevronRight, ListFilter, Database, Plus, Hash, X 
+  ChevronRight, ListFilter, Database, Plus, Hash, X, Eye
 } from 'lucide-react';
 import { workspaceAPI } from '@/services/api';
 
@@ -9,15 +9,15 @@ const TEMPLATES = {
   DSA: {
     color: 'indigo',
     labels: { grouping: 'Patterns' },
-    fields: ['difficulty', 'company'],
-    filterable_tag_types: ['topic', 'company'],
-    virtual_filters: [{ label: 'Company', tag_type: 'company', path: 'company' }],
-    curated_lists: [{ id: 'lc', label: 'LeetCode Lists', options: [{ label: 'Blind 75', value: 'blind75' }] }]
+    fields: ['difficulty'], 
+    filterable_tag_types: ['topic', 'company','difficulty'],
+    virtual_filters: [{ label: 'Difficulty', tag_type: 'difficulty', path: 'difficulty' }],
+    curated_lists: [{ id: 'lc', label: 'LeetCode Lists', options: [{ label: 'Blind 75', value: 'blind75' },{ label: 'Neetcode 150', value: 'neetcode150' }] }]
   },
   GATE: {
     color: 'violet',
     labels: { grouping: 'Subjects' },
-    fields: ['marks', 'year'],
+    fields: ['marks', 'year'], 
     filterable_tag_types: ['topic', 'year', 'marks'],
     virtual_filters: [
       { label: 'Year', tag_type: 'year', path: 'year' },
@@ -54,6 +54,15 @@ export default function NewWorkspaceModal({ isOpen, onClose, onCreated }) {
       resetAndClose();
     } catch (err) { 
       console.error("Vault Init Failed", err); 
+    }
+  };
+
+  const toggleField = (field) => {
+    const isSelected = config.fields.includes(field);
+    if (isSelected) {
+      setConfig({ ...config, fields: config.fields.filter(f => f !== field) });
+    } else if (config.fields.length < 2) {
+      setConfig({ ...config, fields: [...config.fields, field] });
     }
   };
 
@@ -121,8 +130,8 @@ export default function NewWorkspaceModal({ isOpen, onClose, onCreated }) {
               </div>
             </div>
           ) : (
-            <div className="space-y-6 max-h-[400px] overflow-y-auto custom-scrollbar pr-2">
-               <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-6 max-h-[800px] overflow-y-auto custom-scrollbar pr-2">
+                <div className="grid grid-cols-2 gap-4">
                   <div className="space-y-2">
                     <label className="text-[10px] font-black text-slate-500 uppercase">Theme</label>
                     <select 
@@ -143,9 +152,43 @@ export default function NewWorkspaceModal({ isOpen, onClose, onCreated }) {
                       className="w-full bg-black/40 border border-slate-800 rounded-xl px-4 py-3 text-xs text-white font-bold" 
                     />
                   </div>
-               </div>
+                </div>
 
-               <div className="space-y-3">
+                {/* Field Architect Section */}
+                <div className="space-y-3">
+                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-2">
+                    <Eye size={12}/> Visible Fields (Max 2)
+                  </label>
+                  <div className="flex flex-wrap gap-2">
+                    {config.filterable_tag_types.filter(t => t !== 'topic').map(field => (
+                      <button
+                        key={field}
+                        onClick={() => toggleField(field)}
+                        className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase transition-all border ${
+                          config.fields.includes(field) 
+                            ? 'bg-theme-primary border-theme-primary text-white' 
+                            : 'bg-black/40 border-slate-800 text-slate-500 hover:border-slate-600'
+                        }`}
+                      >
+                        {field}
+                      </button>
+                    ))}
+                    {config.labels.grouping === 'Patterns' && (
+                       <button
+                       onClick={() => toggleField('difficulty')}
+                       className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase transition-all border ${
+                         config.fields.includes('difficulty') 
+                           ? 'bg-theme-primary border-theme-primary text-white' 
+                           : 'bg-black/40 border-slate-800 text-slate-500 hover:border-slate-600'
+                       }`}
+                     >
+                       difficulty
+                     </button>
+                    )}
+                  </div>
+                </div>
+
+                <div className="space-y-3">
                   <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest flex items-center gap-2">
                     <ListFilter size={12}/> Active Filters
                   </label>
@@ -175,7 +218,7 @@ export default function NewWorkspaceModal({ isOpen, onClose, onCreated }) {
                       <Plus size={18}/>
                     </button>
                   </div>
-               </div>
+                </div>
             </div>
           )}
         </div>

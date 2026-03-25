@@ -32,6 +32,7 @@ def get_problems():
     page = request.args.get('page', 1, type=int)
     page_size = request.args.get('page_size', 12, type=int)
     curated_list = request.args.get('list')
+    company = request.args.get('company')
     
     workspace = db.session.query(Workspace).filter_by(id=ws_id).first_or_404()
     config = workspace.config or {}
@@ -41,7 +42,6 @@ def get_problems():
             config.update(personal.personal_config)
     virtual_filters = config.get('virtual_filters', [])
 
-    # Start Query - Use joinedload for groupings/tags to avoid N+1 performance issues
     query = db.session.query(Problem).options(
         joinedload(Problem.groupings), 
         joinedload(Problem.tags)
@@ -65,11 +65,18 @@ def get_problems():
         query = query.filter(UserProblem.next_review <= now)
 
     selected_topic_ids = request.args.get('topic')
+    selected_company_ids = request.args.get('company')
+    company_topic_ids=[]
     if selected_topic_ids:
-        ids = [int(tid) for tid in selected_topic_ids.split(',')]
-        query = query.join(Problem.tags).filter(Tag.id.in_(ids))
+        t_ids = [int(tid) for tid in selected_topic_ids.split(',')]
+        company_topic_ids=company_topic_ids+t_ids
+    if selected_company_ids:
+        c_ids = [int(cid) for cid in selected_company_ids.split(',')]
+        company_topic_ids=company_topic_ids+c_ids
+    if company_topic_ids:
+        query = query.join(Problem.tags).filter(Tag.id.in_(company_topic_ids))
         query = query.group_by(Problem.id, UserProblem.id).having(
-            func.count(Tag.id) == len(ids)
+            func.count(Tag.id) == len(company_topic_ids)
         )
 
     for v_def in virtual_filters:
@@ -125,6 +132,7 @@ def get_mastery_stats():
     FROM public.groupings
     WHERE workspace_id = :workspace_id
       AND (:parent_id IS NULL AND parent_id IS NULL OR parent_id = :parent_id)
+    AND LOWER(name) NOT LIKE '%general dsa%'
 
     UNION ALL
 
@@ -180,7 +188,6 @@ subgroup_data AS (
         COUNT(CASE WHEN up.status = 'Mastered' THEN 1 END) AS sub_mastered,
         COUNT(CASE WHEN up.next_review <= NOW() THEN 1 END) AS sub_overdue
     FROM public.problems p
-    -- UPDATED: Join via the many-to-many association table
     JOIN public.problem_groupings pg ON p.id = pg.problem_id
     JOIN hierarchy_tree ht ON pg.grouping_id = ht.current_group_id
     LEFT JOIN user_prog up ON p.id = up.problem_id

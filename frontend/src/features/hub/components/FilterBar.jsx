@@ -79,7 +79,7 @@ useEffect(() => {
         {ui.tagGroups.map(type => {
 
 
-  const isRelational = type === 'topic' || type === 'subject';
+  const isRelational = type === 'topic' || type === 'subject'|| type === 'company';
 
   return (
     <FilterDropdown

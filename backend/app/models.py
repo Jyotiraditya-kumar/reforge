@@ -164,6 +164,9 @@ class Problem(Base):
         }]
 
     def to_dict(self, user_id=None):
+        active_lists = []
+        if self.metadata_bag.get('is_neetcode150'): active_lists.append("NeetCode 150")
+        elif self.metadata_bag.get('is_blind75'): active_lists.append("Blind 75")
         data = {
             "id": self.id,
             "workspace_id": self.workspace_id,
@@ -173,7 +176,8 @@ class Problem(Base):
             "metadata_bag": self.metadata_bag,
             "tags": [t.to_dict() for t in self.tags],
             "user_progress": [up.to_dict() for up in self.user_progress],
-            "status": self.get_user_status(user_id)
+            "status": self.get_user_status(user_id),
+            "curated_badges": active_lists,
         }
         if user_id:
             progress = next((up for up in self.user_progress if up.user_id == user_id), None)

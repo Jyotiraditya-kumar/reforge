@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { Settings2, Palette, Layout, Tags, Check, Save, X, Database, ListFilter, Trash2, AlertTriangle, Plus, Hash } from 'lucide-react';
+import { Settings2, Palette, Layout, Tags, Check, Save, X, Database, ListFilter, Trash2, AlertTriangle, Plus, Hash, Eye } from 'lucide-react';
 import { workspaceAPI } from '@/services/api';
 import { useWorkspace } from '@context/WorkspaceContext';
 
@@ -10,7 +10,11 @@ export default function WorkspaceSettingsModal({ isOpen, onClose }) {
   const [isSaving, setIsSaving] = useState(false);
 
   useEffect(() => {
-    if (workspace?.config) setTempConfig(JSON.parse(JSON.stringify(workspace.config)));
+    if (workspace?.config) {
+      const baseConfig = JSON.parse(JSON.stringify(workspace.config));
+      if (!baseConfig.fields) baseConfig.fields = [];
+      setTempConfig(baseConfig);
+    }
   }, [workspace, isOpen]);
 
   const handleSave = async () => {
@@ -20,13 +24,28 @@ export default function WorkspaceSettingsModal({ isOpen, onClose }) {
       await switchWorkspace(workspace.id);
       onClose();
       window.location.reload();
-    } catch (err) { console.error(err); } finally { setIsSaving(false); }
+    } catch (err) { 
+      console.error(err); 
+    } finally { 
+      setIsSaving(false); 
+    }
+  };
+
+  const toggleField = (field) => {
+    const isSelected = tempConfig.fields.includes(field);
+    if (isSelected) {
+      setTempConfig({ ...tempConfig, fields: tempConfig.fields.filter(f => f !== field) });
+    } else if (tempConfig.fields.length < 2) {
+      setTempConfig({ ...tempConfig, fields: [...tempConfig.fields, field] });
+    }
   };
 
   const toggleVirtual = (tag) => {
     const virtuals = tempConfig.virtual_filters || [];
     const isVirtual = virtuals.some(f => f.tag_type === tag);
-    const nextVirtual = isVirtual ? virtuals.filter(f => f.tag_type !== tag) : [...virtuals, { label: tag.toUpperCase(), tag_type: tag, path: tag }];
+    const nextVirtual = isVirtual 
+      ? virtuals.filter(f => f.tag_type !== tag) 
+      : [...virtuals, { label: tag.toUpperCase(), tag_type: tag, path: tag }];
     setTempConfig({ ...tempConfig, virtual_filters: nextVirtual });
   };
 
@@ -70,6 +89,25 @@ export default function WorkspaceSettingsModal({ isOpen, onClose }) {
             <div className="space-y-2">
               <label className="text-[10px] font-black text-slate-500 uppercase flex items-center gap-2"><Layout size={12}/> Hierarchy</label>
               <input value={tempConfig.labels?.grouping || ''} onChange={(e) => setTempConfig({...tempConfig, labels: { ...tempConfig.labels, grouping: e.target.value }})} className="w-full bg-black/40 border border-slate-800 rounded-xl px-4 py-3 text-xs text-white" />
+            </div>
+          </div>
+
+          <div className="space-y-4">
+            <label className="text-[10px] font-black text-slate-500 uppercase flex items-center gap-2"><Eye size={12}/> Visible Fields (Max 2)</label>
+            <div className="flex flex-wrap gap-2">
+              {allOptions.filter(opt => opt !== 'topic' && opt !== 'subject').map(field => (
+                <button
+                  key={field}
+                  onClick={() => toggleField(field)}
+                  className={`px-4 py-2 rounded-xl text-[10px] font-black uppercase transition-all border ${
+                    tempConfig.fields.includes(field) 
+                      ? 'bg-theme-primary border-theme-primary text-white' 
+                      : 'bg-black/20 border-slate-800 text-slate-500 hover:border-slate-700'
+                  }`}
+                >
+                  {field}
+                </button>
+              ))}
             </div>
           </div>
 
