@@ -10,8 +10,6 @@ __pycache__
 instance
 .pytest_cache
 .coverage
-migrations
-alembic
 .env
 node_modules
 

@@ -14,11 +14,11 @@ export default defineConfig(({ command }) => {
       allowedHosts: ['dev.reforge.ddns.net', 'reforge.duckdns.org', 'localhost'],
       proxy: {
         '/static/uploads': {
-        target: 'http://127.0.0.1:5050', 
+        target: 'http://127.0.0.1:5053', 
         changeOrigin: true,
       },
         '/api': {
-          target: 'http://127.0.0.1:5050',
+          target: 'http://127.0.0.1:5053',
           changeOrigin: true,
         },
       },

@@ -1,20 +1,39 @@
-<svg width="32" height="32" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-  <rect width="32" height="32" rx="6" fill="#FFFFFF"/>
-  
-  <path d="M16 6L8 22" stroke="#94A3B8" stroke-width="2.5" stroke-linecap="round"/>
-  <path d="M16 6V22" stroke="#94A3B8" stroke-width="2.5" stroke-linecap="round"/>
-  <path d="M16 6L24 22" stroke="#94A3B8" stroke-width="2.5" stroke-linecap="round"/>
-  
-  <circle cx="16" cy="6" r="3.5" fill="#2563EB"/>
-  
-  <circle cx="8" cy="22" r="5" fill="#1E293B"/>
-  <circle cx="16" cy="22" r="5" fill="#2563EB"/>
-  <circle cx="24" cy="22" r="5" fill="#1E293B"/>
-  
-  <path d="M7 20V24H8C8.5 24 9 23.5 9 22C9 20.5 8.5 20 8 20H7Z" stroke="white" stroke-width="1.2" fill="none"/>
-  
-  <path d="M14.5 23.5C14.5 23.5 15 24 16 24C17 24 17.5 23.5 17.5 23C17.5 22 14.5 22 14.5 21C14.5 20.5 15 20 16 20C17 20 17.5 20.5 17.5 20.5" stroke="white" stroke-width="1.2" fill="none"/>
-  
-  <path d="M22 24L24 20L26 24M22.5 23H25.5" stroke="white" stroke-width="1.2" fill="none"/>
-</svg>
+<svg viewBox="0 0 180 180" xmlns="http://www.w3.org/2000/svg" fill="none">
+  <defs>
+    <radialGradient id="impactGlow" cx="0" cy="0" r="1"
+      gradientUnits="userSpaceOnUse"
+      gradientTransform="translate(90 100) scale(55)">
+      <stop offset="0" stop-color="#F97316"/>
+      <stop offset="1" stop-color="#F97316" stop-opacity="0"/>
+    </radialGradient>
 
+    <radialGradient id="systemGlow" cx="0" cy="0" r="1"
+      gradientUnits="userSpaceOnUse"
+      gradientTransform="translate(90 100) scale(80)">
+      <stop offset="0" stop-color="#38BDF8" stop-opacity="0.10"/>
+      <stop offset="1" stop-color="#020617" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
+
+  <!-- Background glow (slightly larger but subtle) -->
+  <circle cx="90" cy="95" r="80" fill="url(#systemGlow)" />
+
+  <!-- Impact glow -->
+  <circle cx="90" cy="100" r="55" fill="url(#impactGlow)" opacity="0.8" />
+
+  <!-- ANVIL (bigger + centered tighter) -->
+  <g transform="translate(25,80) scale(1.15)">
+    <path d="M0 30 H130 L115 48 H15 Z" fill="#1E293B"/>
+    <path d="M15 15 H115 L105 30 H25 Z" fill="#334155"/>
+    <rect x="25" y="8" width="80" height="5" rx="2" fill="#64748B"/>
+  </g>
+
+  <!-- HAMMER (scaled + repositioned for visibility) -->
+  <g transform="rotate(-32 90 90) scale(1.1)">
+    <rect x="86" y="30" width="9" height="60" rx="3" fill="#64748B"/>
+    <rect x="55" y="78" width="65" height="16" rx="4" fill="#94A3B8"/>
+  </g>
+
+  <!-- IMPACT POINT (slightly larger for clarity) -->
+  <circle cx="90" cy="100" r="7" fill="#F97316"/>
+</svg>
