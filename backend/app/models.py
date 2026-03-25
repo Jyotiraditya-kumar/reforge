@@ -21,6 +21,13 @@ problem_tags = Table(
 )
 
 
+problem_groupings = Table(
+    "problem_groupings",
+    Base.metadata,
+    Column("problem_id", ForeignKey("problems.id", ondelete="CASCADE"), primary_key=True),
+    Column("grouping_id", ForeignKey("groupings.id", ondelete="CASCADE"), primary_key=True),
+)
+
 class User(Base, UserMixin):
     __tablename__ = "users"
     id: Mapped[int] = mapped_column(primary_key=True)
@@ -113,8 +120,7 @@ class Grouping(Base):
     
     workspace: Mapped["Workspace"] = relationship(back_populates="groupings")
     
-    problems: Mapped[List["Problem"]] = relationship(back_populates="grouping", cascade="all, delete-orphan")
-    
+    problems: Mapped[List["Problem"]] = relationship(secondary=problem_groupings, back_populates="groupings")    
     children: Mapped[List["Grouping"]] = relationship(
         "Grouping", 
         backref=backref("parent", remote_side=[id]),
@@ -133,18 +139,16 @@ class Problem(Base):
     __tablename__ = "problems"
     id: Mapped[int] = mapped_column(primary_key=True)
     workspace_id: Mapped[int] = mapped_column(ForeignKey("workspaces.id", ondelete='CASCADE'))
-    grouping_id: Mapped[int] = mapped_column(ForeignKey("groupings.id", ondelete='CASCADE'))
     title: Mapped[str] = mapped_column(String(255))
     link: Mapped[str] = mapped_column(Text)
     metadata_bag: Mapped[dict] = mapped_column(JSONB, default=dict, server_default='{}')
 
     workspace: Mapped["Workspace"] = relationship(back_populates="problems")
-    grouping: Mapped["Grouping"] = relationship(back_populates="problems")
     
     tags: Mapped[List["Tag"]] = relationship(secondary=problem_tags, back_populates="problems")
     
     user_progress: Mapped[List["UserProblem"]] = relationship(back_populates="problem", cascade="all, delete-orphan")
-    
+    groupings: Mapped[List["Grouping"]] = relationship(secondary=problem_groupings, back_populates="problems")
     def get_user_status(self, user_id):
         record = next((up for up in self.user_progress if up.user_id == user_id), None)
         return record.status if record else "New"
@@ -163,12 +167,11 @@ class Problem(Base):
         data = {
             "id": self.id,
             "workspace_id": self.workspace_id,
-            "grouping_id": self.grouping_id,
+            "groupings": [{"id": g.id, "name": g.name} for g in self.groupings],
             "title": self.title,
             "link": self.link,
             "metadata_bag": self.metadata_bag,
             "tags": [t.to_dict() for t in self.tags],
-            "grouping_name": self.grouping.name if self.grouping else None,
             "user_progress": [up.to_dict() for up in self.user_progress],
             "status": self.get_user_status(user_id)
         }

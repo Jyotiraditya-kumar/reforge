@@ -60,13 +60,13 @@ def commit_gate():
         
         new_p = Problem(
             workspace_id=workspace_id,
-            grouping_id=subject_grp.id,
             title=p_data['title'],
             link=p_data['url'],
             metadata_bag=p_data.get('metadata_bag', {})
         )
+        if subject_grp and subject_grp not in new_p.groupings:
+            new_p.groupings.append(subject_grp)
         raw_tags = p_data.get('tags') or p_data.get('metadata_bag', {}).get('tags', [])
-        
         for tag_name in raw_tags:
             tag_obj = get_or_create_tag(
                 name=tag_name, 

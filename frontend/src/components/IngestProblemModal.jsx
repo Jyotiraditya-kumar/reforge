@@ -65,6 +65,7 @@ export default function IngestProblemModal({ isOpen, onClose, onAdded }) {
       onClose();
       setResults([]);
       setTag('');
+      window.location.reload();
     } catch (err) {
       console.error("Vault Ingestion Failed:", err);
     } finally {

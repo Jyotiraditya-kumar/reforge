@@ -86,12 +86,11 @@ def get_workspace_tags(ws_id):
 
     tag_query = db.session.query(Tag).filter(Tag.workspace_id == ws_id)
     if grouping_id:
-        tag_query = tag_query.join(Tag.problems).filter(Problem.grouping_id.in_(relevant_group_ids))
+        tag_query = tag_query.join(Tag.problems).join(Problem.groupings).filter(Grouping.id.in_(relevant_group_ids))
     
     all_filters = [t.to_dict() for t in tag_query.distinct().all()]
 
     virtual_defs = config.get('virtual_filters', [])
-    
     for v_def in virtual_defs:
         path = v_def.get('path')
         tag_type = v_def.get('tag_type')
@@ -101,7 +100,7 @@ def get_workspace_tags(ws_id):
         ).filter(Problem.workspace_id == ws_id)
         
         if grouping_id:
-            meta_query = meta_query.filter(Problem.grouping_id.in_(relevant_group_ids))
+            meta_query = meta_query.join(Problem.groupings).filter(Grouping.id.in_(relevant_group_ids))
             
         values = meta_query.all()
         

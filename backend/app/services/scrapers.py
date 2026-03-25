@@ -98,7 +98,7 @@ class GateOverflowService:
             set_no=mock_pattern.search(year_tag).group(1)
             paper_set= f'Mock {set_no}'
         else:
-            paper_set= 'Standard'
+            paper_set= 'Set 1'
         year=year_pattern.search(year_tag).group(1)
         return paper_set, year
 

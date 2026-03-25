@@ -9,18 +9,16 @@ from app.models import (
 )
 from datetime import datetime, timedelta, timezone
 from flask_login import login_required, current_user
-from sqlalchemy import asc, desc, or_, text
-from sqlalchemy.orm import contains_eager
+from sqlalchemy import asc, desc, or_, text,func
+from sqlalchemy.orm import contains_eager,joinedload
 from sqlalchemy import cast, Date,True_,Boolean,Integer
 from datetime import date
-import validators
 
 problems_bp = Blueprint('problems', __name__)
 
 from sqlalchemy import func
 
 from sqlalchemy import func, or_
-from flask_login import current_user
 
 from sqlalchemy import and_, or_, func, cast, Integer, Boolean
 
@@ -43,7 +41,11 @@ def get_problems():
             config.update(personal.personal_config)
     virtual_filters = config.get('virtual_filters', [])
 
-    query = db.session.query(Problem).filter(Problem.workspace_id == ws_id)
+    # Start Query - Use joinedload for groupings/tags to avoid N+1 performance issues
+    query = db.session.query(Problem).options(
+        joinedload(Problem.groupings), 
+        joinedload(Problem.tags)
+    ).filter(Problem.workspace_id == ws_id)
 
     if current_user.is_authenticated:
         query = query.outerjoin(
@@ -52,10 +54,11 @@ def get_problems():
         )
 
     if grouping_id:
-        subgroups = db.session.query(Grouping.id).filter(
+        subgroup_ids = db.session.query(Grouping.id).filter(
             or_(Grouping.id == grouping_id, Grouping.parent_id == grouping_id)
-        ).subquery()
-        query = query.filter(Problem.grouping_id.in_(subgroups))
+        ).all()
+        ids = [sid[0] for sid in subgroup_ids]        
+        query = query.join(Problem.groupings).filter(Grouping.id.in_(ids))
 
     if due_only and current_user.is_authenticated:
         now = datetime.now(timezone.utc)
@@ -72,7 +75,6 @@ def get_problems():
     for v_def in virtual_filters:
         tag_type = v_def['tag_type']
         path = v_def['path']
-        
         val = request.args.get(tag_type)
         if val:
             val_list = val.split(',')
@@ -89,7 +91,7 @@ def get_problems():
         func.coalesce(func.nullif(natural_sort_raw, ''), '0'), 
         Integer
     )
-    if sort == 'next_review_asc':
+    if sort == 'next_review_asc' and current_user.is_authenticated:
         query = query.order_by(UserProblem.next_review.asc().nullslast(), natural_sort_key)
     elif sort == 'difficulty_asc':
         query = query.order_by(Problem.metadata_bag['difficulty'].astext.asc(), natural_sort_key)
@@ -123,7 +125,6 @@ def get_mastery_stats():
     FROM public.groupings
     WHERE workspace_id = :workspace_id
       AND (:parent_id IS NULL AND parent_id IS NULL OR parent_id = :parent_id)
-      --AND LOWER(name) NOT LIKE '%general dsa%'
 
     UNION ALL
 
@@ -155,7 +156,6 @@ user_prog AS (
     WHERE up.user_id = :user_id
 ),
 subgroup_data AS (
-    -- 4. Calculate stats per specific subgroup first
     SELECT 
         ht.top_level_parent_id,
         ht.current_group_id,
@@ -180,12 +180,13 @@ subgroup_data AS (
         COUNT(CASE WHEN up.status = 'Mastered' THEN 1 END) AS sub_mastered,
         COUNT(CASE WHEN up.next_review <= NOW() THEN 1 END) AS sub_overdue
     FROM public.problems p
-    JOIN hierarchy_tree ht ON p.grouping_id = ht.current_group_id
+    -- UPDATED: Join via the many-to-many association table
+    JOIN public.problem_groupings pg ON p.id = pg.problem_id
+    JOIN hierarchy_tree ht ON pg.grouping_id = ht.current_group_id
     LEFT JOIN user_prog up ON p.id = up.problem_id
     GROUP BY ht.top_level_parent_id, ht.current_group_id, ht.current_group_name 
 ),
 parent_totals AS (
-    -- 5. Calculate the rolled-up totals for the Top-Level Card
     SELECT 
         top_level_parent_id,
         SUM(sub_total) as total,
@@ -194,7 +195,6 @@ parent_totals AS (
     FROM subgroup_data
     GROUP BY top_level_parent_id
 )
--- 6. Final nesting of subgroups into the Top-Level Parent
 SELECT 
     jsonb_agg(
         jsonb_build_object(

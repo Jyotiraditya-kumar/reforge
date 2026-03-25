@@ -19,6 +19,7 @@ export default function WorkspaceSettingsModal({ isOpen, onClose }) {
       await workspaceAPI.updateConfig(workspace.id, tempConfig);
       await switchWorkspace(workspace.id);
       onClose();
+      window.location.reload();
     } catch (err) { console.error(err); } finally { setIsSaving(false); }
   };
 

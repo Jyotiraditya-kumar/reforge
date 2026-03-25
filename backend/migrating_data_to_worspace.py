@@ -14,7 +14,7 @@ if not hasattr(paramiko, 'DSSKey'):
 SSH_HOST = "jrtyagi.duckdns.org"
 SSH_USER = "ubuntu"
 SSH_PKEY = "~/.ssh/test_server.pem"
-REMOTE_DB_URI = "postgresql://user:password@localhost:5432/dsa_tracker"
+REMOTE_DB_URI = "postgresql://user:password@localhost:5439/dsa_tracker"
 
 @contextmanager
 def remote_db_session():
@@ -23,7 +23,8 @@ def remote_db_session():
         (SSH_HOST, 22),
         ssh_username=SSH_USER,
         ssh_pkey=aws_key,
-        remote_bind_address=("localhost", 5432)
+        remote_bind_address=("localhost", 5432),
+        local_bind_address=("127.0.0.1", 5439)
     ) as tunnel:
         engine = create_engine(REMOTE_DB_URI)
         with engine.connect() as connection:
@@ -47,19 +48,31 @@ def get_or_create_tag(name, workspace_id, tag_type="topic"):
     return tag
 
 def migrate():
-    # ID MAPPING REPOSITORIES (Legacy ID -> Reforge ID)
     user_map = {} 
     problem_map = {}
     up_map = {}
 
-    # 1. Initialize Sectors
-    dsa_ws = db.session.query(Workspace).filter_by(key="dsa").first() or Workspace(name="DSA Leetcode", key="dsa")
-    gate_ws = db.session.query(Workspace).filter_by(key="gate").first() or Workspace(name="GATE CSE", key="gate")
-    db.session.add_all([dsa_ws, gate_ws])
+    # 1. Initialize Sectors with Default Configs
+    dsa_config={"color": "indigo", "fields": ["difficulty", "company"], "labels": {"grouping": "Patterns"}, "curated_lists": [{"id": "lc", "label": "LeetCode Lists", "options": [{"label": "Blind 75", "value": "blind75"}]}], "virtual_filters": [{"path": "company", "label": "Company", "tag_type": "company"}], "filterable_tag_types": ["topic", "company"]}
+    gate_config={"color": "violet", "fields": ["marks", "year"], "labels": {"grouping": "Subjects"}, "curated_lists": [], "virtual_filters": [{"path": "year", "label": "Year", "tag_type": "year"}, {"path": "marks", "label": "Marks", "tag_type": "marks"}], "filterable_tag_types": ["topic", "year", "marks"]}
+
+    dsa_ws = db.session.query(Workspace).filter_by(key="dsa").first()
+    if not dsa_ws:
+        dsa_ws = Workspace(name="DSA Leetcode", key="dsa", config=dsa_config)
+        db.session.add(dsa_ws)
+    else:
+        dsa_ws.config = dsa_config # Update config if workspace exists
+
+    gate_ws = db.session.query(Workspace).filter_by(key="gate").first()
+    if not gate_ws:
+        gate_ws = Workspace(name="GATE CSE", key="gate", config=gate_config)
+        db.session.add(gate_ws)
+    else:
+        gate_ws.config = gate_config
+
     db.session.flush()
 
     with remote_db_session() as remote:
-        # --- PHASE 1: IDENTITIES ---
         print("👤 Mapping User Identities...")
         users = remote.execute(text("""SELECT id, username, password_hash, "name", is_admin, profile_picture, preferences FROM public."user";""")).fetchall()
         for u in users:
@@ -68,11 +81,10 @@ def migrate():
             db.session.flush()
             user_map[u.id] = new_u.id
 
-        # --- PHASE 2: PROBLEMS & TAGS ---
-        print("📡 Ingesting DSA Problems & Tags...")
+        print("📡 Ingesting DSA Problems & Multi-Groupings...")
         p_query = text("""
             SELECT p.id as old_id, p.title, p.link, p.is_locked, d.name as diff, 
-                   sub.name as sub_name, pat.name as pat_name,
+                   sub.name as sub_name, pat.name as pat_name,is_blind75, is_neetcode150,review_interval,title_slug,mirror_links,
                    ARRAY(SELECT t.name FROM tag t JOIN problem_tags pt ON t.id = pt.tag_id WHERE pt.problem_id = p.id) as tags
             FROM problem p
             LEFT JOIN difficulty d ON p.difficulty_id = d.id
@@ -82,32 +94,44 @@ def migrate():
         """)
         problems = remote.execute(p_query).fetchall()
         for p in problems:
+            # Check if problem already created in this migration run
+            new_p = problem_map.get(p.old_id)
+            
+            if not new_p:
+                new_p = Problem(
+                    workspace_id=dsa_ws.id,
+                    title=p.title, link=p.link,
+                    metadata_bag={"difficulty": p.diff or "Medium", "is_locked": bool(p.is_locked), "is_blind75": bool(p.is_blind75),
+                     "is_neetcode150": bool(p.is_neetcode150), "mirror_links": p.mirror_links, "review_interval": p.review_interval, "title_slug": p.title_slug},
+                )
+                db.session.add(new_p)
+                db.session.flush()
+                problem_map[p.old_id] = new_p
+                
+                # Tags only need to be added once per problem
+                for t_name in p.tags:
+                    new_p.tags.append(get_or_create_tag(t_name, dsa_ws.id))
+
+            # Handle Groupings (Topic -> Subject hierarchy)
             parent_grp = get_or_create_grouping(p.pat_name or "General", dsa_ws.id)
             final_grp = get_or_create_grouping(p.sub_name, dsa_ws.id, parent_id=parent_grp.id) if p.sub_name else parent_grp
             
-            new_p = Problem(
-                workspace_id=dsa_ws.id, grouping_id=final_grp.id,
-                title=p.title, link=p.link,
-                metadata_bag={"difficulty": p.diff or "Medium", "is_locked": bool(p.is_locked)}
-            )
-            db.session.add(new_p)
-            db.session.flush()
-            problem_map[p.old_id] = new_p.id
-            
-            for t_name in p.tags:
-                new_p.tags.append(get_or_create_tag(t_name, dsa_ws.id))
+            # Add to many-to-many relationship if not already linked
+            if final_grp and final_grp not in new_p.groupings:
+                new_p.groupings.append(final_grp)
 
         # --- PHASE 3: NEURAL LINKS (UserProblem) ---
         print("🧠 Linking User Statuses...")
-        up_query = text("SELECT id, user_id, problem_id, status, note, last_reviewed, next_review FROM user_problem")
+        up_query = text("SELECT id, user_id, problem_id, status, note, last_reviewed, next_review,total_reviews,current_interval FROM user_problem")
         ups = remote.execute(up_query).fetchall()
         for up in ups:
             new_u_id = user_map.get(up.user_id)
-            new_p_id = problem_map.get(up.problem_id)
-            if new_u_id and new_p_id:
+            new_p_obj = problem_map.get(up.problem_id)
+            if new_u_id and new_p_obj:
                 new_up = UserProblem(
-                    user_id=new_u_id, problem_id=new_p_id, status=up.status,
-                    note=up.note, last_reviewed=up.last_reviewed, next_review=up.next_review
+                    user_id=new_u_id, problem_id=new_p_obj.id, status=up.status,
+                    note=up.note, last_reviewed=up.last_reviewed, next_review=up.next_review,
+                    total_reviews=up.total_reviews, current_interval=up.current_interval
                 )
                 db.session.add(new_up)
                 db.session.flush()
