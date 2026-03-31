@@ -1,5 +1,6 @@
 from flask import Blueprint, request, jsonify
-from app.models import db, Problem, User, UserProblem
+from app.models import db
+from app.models.models import Problem, User, UserProblem
 from datetime import datetime, timedelta, timezone
 from flask_login import login_user, logout_user, login_required, current_user
 from app import oauth

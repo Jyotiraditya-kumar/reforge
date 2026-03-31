@@ -152,7 +152,7 @@ useEffect(() => {
 }
 
 const GenericToggle = ({ label, checked, onChange }) => (
-  <label className="flex items-center gap-2 cursor-pointer group">
+  <label className="flex items-center gap-2 cursor-pointer group select-none">
     <div className="relative">
       <input
         type="checkbox"
@@ -160,10 +160,11 @@ const GenericToggle = ({ label, checked, onChange }) => (
         checked={checked}
         onChange={(e) => onChange(e.target.checked)}
       />
-      <div className="w-8 h-4 bg-slate-700 rounded-full peer peer-checked:bg-theme-primary transition-colors"></div>
-      <div className="absolute top-0.5 left-0.5 w-3 h-3 bg-white rounded-full transition-transform peer-checked:translate-x-4"></div>
+      <div className="w-8 h-4 bg-slate-700 rounded-full transition-all duration-300 peer-checked:bg-indigo-500 peer-checked:shadow-[0_0_8px_rgba(99,102,241,0.4)]"></div>
+      <div className="absolute top-0.5 left-0.5 w-3 h-3 bg-white rounded-full transition-all duration-300 peer-checked:translate-x-4 peer-checked:scale-90 shadow-sm"> </div>
     </div>
-    <span className="text-[10px] font-black text-slate-500 uppercase tracking-widest group-hover:text-slate-200 transition-colors">
+    <span className={`text-[10px] font-bold uppercase tracking-widest transition-colors duration-300
+      ${checked ? 'text-white' : 'text-slate-400 group-hover:text-slate-200'}`}>
       {label}
     </span>
   </label>

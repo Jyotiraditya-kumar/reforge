@@ -1,0 +1,1 @@
+export {FlashCardPage as FlashCardView} from './components/FlashCardPage'

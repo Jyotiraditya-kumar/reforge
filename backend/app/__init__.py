@@ -1,6 +1,8 @@
 from flask import Flask, session
 from flask_login import current_user
-from app.models import db, User
+from app.models import db
+from app.models.models import User
+from app.models import flash_cards
 from app.config import Config
 from app.extensions import cors,oauth,migrate,login_manager
 from werkzeug.middleware.proxy_fix import ProxyFix
@@ -35,6 +37,7 @@ def create_app():
     from app.routes.forge_routes import forge_bp
     from app.routes.workspace_routes import workspace_bp
     from app.routes.ingest import ingest_bp
+    from app.routes.flashcards import flashcards_bp
 
 
 
@@ -45,4 +48,5 @@ def create_app():
     app.register_blueprint(user_api_bp, url_prefix="/api/user")
     app.register_blueprint(admin_bp, url_prefix="/api/admin")
     app.register_blueprint(ingest_bp, url_prefix="/api/ingest")
+    app.register_blueprint(flashcards_bp, url_prefix="/api/flashcards")
     return app

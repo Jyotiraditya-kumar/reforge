@@ -1,6 +1,6 @@
 from flask import Blueprint, request, jsonify
-from app.models import (
-    db,
+from app.models import db
+from app.models.models import (
     Problem,
     Tag,
     Grouping,
@@ -29,6 +29,7 @@ def get_problems():
     search = request.args.get('search', '')
     sort = request.args.get('sort', 'next_review_asc')
     due_only = request.args.get('dueOnly') == 'true'
+    hide_completed = request.args.get('hideCompleted') == 'true'
     page = request.args.get('page', 1, type=int)
     page_size = request.args.get('page_size', 12, type=int)
     curated_list = request.args.get('list')
@@ -63,6 +64,14 @@ def get_problems():
     if due_only and current_user.is_authenticated:
         now = datetime.now(timezone.utc)
         query = query.filter(UserProblem.next_review <= now)
+    
+    if hide_completed:
+        query = query.filter(
+            or_(
+                UserProblem.id == None,
+                ~UserProblem.status.in_(["Completed", "Mastered", "Solved"]),
+            )
+        )
 
     selected_topic_ids = request.args.get('topic')
     selected_company_ids = request.args.get('company')
