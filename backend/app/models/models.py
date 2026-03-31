@@ -7,10 +7,7 @@ import bcrypt
 from flask_login import UserMixin
 from sqlalchemy.dialects.postgresql import JSONB
 
-class Base(DeclarativeBase):
-    pass
-
-db = SQLAlchemy(model_class=Base)
+from app.models import Base,db
 
 
 problem_tags = Table(

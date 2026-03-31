@@ -1,7 +1,7 @@
 from flask import request, jsonify,Blueprint
 from flask_login import login_required
 from app import db
-from app.models import Workspace, Grouping, Tag, Problem, UserProblem
+from app.models.models import Workspace, Grouping, Tag, Problem, UserProblem
 from app.services.scrapers import GateOverflowService
 
 ingest_bp = Blueprint('api/ingest', __name__)

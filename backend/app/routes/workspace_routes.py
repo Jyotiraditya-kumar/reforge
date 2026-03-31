@@ -1,5 +1,7 @@
 from flask import Blueprint, request, jsonify
-from app.models import db, Workspace, Grouping, Tag, Problem,UserWorkspaceSetting
+from app.models import db
+from app.models.models import Workspace, Grouping, Tag, Problem,UserWorkspaceSetting
+from app.models.flash_cards import FlashcardList, Flashcard
 from sqlalchemy import or_,func
 from flask_login import current_user
 
@@ -171,3 +173,43 @@ def update_workspace_config(ws_id):
     except Exception as e:
         db.session.rollback()
         return jsonify({"error": str(e)}), 500
+    
+
+@workspace_bp.route('/<int:ws_id>/flashcard-lists', methods=['GET'])
+def get_flashcard_lists(ws_id):
+    lists = db.session.query(FlashcardList).filter(FlashcardList.workspace_id == ws_id).all()
+    
+    return jsonify([{
+        "id": l.id,
+        "name": l.name,
+        "description": l.description,
+        "card_count": len(l.cards) 
+    } for l in lists])
+
+
+
+@workspace_bp.route('/<int:ws_id>/flashcard-lists', methods=['POST'])
+def create_flashcard_list(ws_id):
+    data = request.get_json()
+    
+    if not data or not data.get('name'):
+        return jsonify({"error": "Deck name is required"}), 400
+        
+    new_list = FlashcardList(
+        name=data.get('name'),
+        description=data.get('description'),
+        workspace_id=ws_id
+    )
+    
+    db.session.add(new_list)
+    db.session.commit()
+    
+    return jsonify({
+        "data":{"id": new_list.id,
+        "name": new_list.name,
+        "description": new_list.description,
+        "card_count": len(new_list.cards) },
+        "message": "Vault initialized"
+    }), 201
+
+

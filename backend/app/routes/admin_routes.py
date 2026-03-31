@@ -1,7 +1,8 @@
 from functools import wraps
 from flask import abort, jsonify, request, Blueprint
 from flask_login import current_user,login_required
-from app.models import UserProblem, db, User, Problem, ReviewSession,Tag
+from app.models import db
+from app.models.models import UserProblem, User, Problem, ReviewSession,Tag
 import requests
 from sqlalchemy import func, or_, text
 from datetime import datetime, timedelta
