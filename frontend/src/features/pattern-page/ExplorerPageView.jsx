@@ -73,7 +73,7 @@ export function ExplorerPageView() {
     <div className="flex h-[calc(100vh-64px)] overflow-hidden bg-[#0f172a]">
       
 
-      <aside className="w-80 border-r border-slate-800 bg-[#111827] flex flex-col shrink-0 no-scrollbar overflow-y-auto z-20 shadow-2xl">
+      <aside className="hidden md:flex w-80 border-r border-slate-800 bg-[#111827] flex flex-col shrink-0 no-scrollbar overflow-y-auto z-20 shadow-2xl">
         <div className="p-6 border-b border-slate-800 bg-black/20">
           <h2 className="text-[10px] font-black uppercase tracking-[0.2em] text-theme-primary mb-1">Navigation</h2>
           <p className="text-[9px] text-slate-500 font-bold uppercase tracking-tight">{workspace?.name}</p>

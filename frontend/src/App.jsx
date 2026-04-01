@@ -2,7 +2,7 @@ import React from 'react';
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from '@context/AuthContext';
 import { WorkspaceProvider } from '@context/WorkspaceContext';
-import { Login, Register, LandingPage, HubPage, ExplorerPage } from '@pages';
+import { Login, Register, LandingPage, HubPage, ExplorerPage,FlashCardPage,NotFound } from '@pages';
 import ProgressPage from '@progress/Progress';
 import Navbar from './components/NavBar';
 import PolicyVault from './components/PolicyVault';
@@ -10,6 +10,7 @@ import Footer from './components/Footer';
 import LoadingScreen from './components/LoadingScreen';
 import AdminDashboard from '@admin/AdminDashboard';
 import AdminRoute from '@admin/components/AdminRoute';
+import 'katex/dist/katex.min.css';
 
 export default function App() {
   const { user, loading: authLoading,loading } = useAuth();
@@ -45,7 +46,8 @@ export default function App() {
                     <Route path="progress" element={<ProgressPage />} />
                     <Route path="explorer" element={<ExplorerPage />} />
                     <Route path="explorer/:groupId" element={<ExplorerPage />} />
-                    <Route path="*" element={<Navigate to="hub" replace />} />
+                    <Route path="flashcards" element={<FlashCardPage />} />
+                    <Route path="*" element={<NotFound />} />
                   </Routes>
                 </WorkspaceProvider>
               ) : <Navigate to="/login" />
@@ -62,7 +64,7 @@ export default function App() {
             ) : <Navigate to="/login" />
           } />
 
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route path="*" element={<NotFound />} />
         </Routes>
       </main>
       <Footer />

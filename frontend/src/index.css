@@ -1,34 +1,132 @@
 @import "tailwindcss";
 @plugin "@tailwindcss/typography";
-
-
-
 :root {
-  
-  --theme-primary: #6366f1; 
+  --theme-primary: #6366f1;
   --theme-primary-rgb: 99, 102, 241;
 }
 
-
 .workspace-gate {
-  --theme-primary: #9671b9; 
+  --theme-primary: #9671b9;
   --theme-primary-rgb: 168, 85, 247;
 }
 
+.text-theme-primary { color: var(--theme-primary); }
+.bg-theme-primary { background-color: var(--theme-primary); }
+.border-theme-primary { border-color: var(--theme-primary); }
+.bg-theme-primary\/10 { background-color: rgba(var(--theme-primary-rgb), 0.1); }
 
-.text-theme-primary {
-  color: var(--theme-primary);
+.perspective-2000 { perspective: 2000px; }
+
+.preserve-3d {
+  transform-style: preserve-3d;
+  position: relative;
+  width: 100%;
+  height: 100%;
 }
 
-.bg-theme-primary {
-  background-color: var(--theme-primary);
+.backface-hidden {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
 }
 
-.border-theme-primary {
-  border-color: var(--theme-primary);
+.rotate-y-180 { transform: rotateY(180deg); }
+
+.prose {
+  width: 100% !important;
+  max-width: 100% !important;
+  color: inherit;
+  @apply transition-all duration-300;
 }
 
+.prose :where(p, h1, h2, h3, h4):not(:where([class~="not-prose"] *)) {
+  @apply text-center mx-auto;
+}
 
-.bg-theme-primary\/10 {
-  background-color: rgba(var(--theme-primary-rgb), 0.1);
+.prose pre {
+  background-color: #020617 !important;
+  border: 1px solid rgba(255, 255, 255, 0.1) !important;
+  text-align: left !important;
+  @apply rounded-2xl p-5 my-6 shadow-2xl overflow-x-auto w-full leading-relaxed;
+}
+
+.prose pre code {
+  @apply font-mono text-[11px] md:text-sm p-0 block w-full;
+  background-color: transparent !important;
+  text-align: left !important;
+  text-shadow: none;
+}
+
+.prose ul, .prose ol {
+  @apply text-left inline-block mx-auto min-w-[50%];
+}
+
+.prose li {
+  @apply my-1;
+}
+
+.katex-display {
+  @apply my-4 w-full overflow-x-auto overflow-y-hidden text-center;
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.katex-display::-webkit-scrollbar { display: none; }
+
+.katex {
+  white-space: pre-wrap;
+  font-size: 1.05em;
+}
+
+@media (max-width: 640px) {
+  .perspective-2000 {
+    perspective: 1000px !important;
+  }
+
+  .prose {
+    font-size: 0.85rem !important;
+  }
+
+  .prose pre {
+    padding: 0.75rem !important;
+    margin-top: 1rem !important;
+    margin-bottom: 1rem !important;
+    font-size: 10px !important;
+  }
+
+  .katex-display {
+    font-size: 0.85em !important;
+  }
+
+  .grid {
+    width: 100% !important;
+    gap: 1rem !important;
+  }
+}
+
+.no-scrollbar::-webkit-scrollbar { display: none !important; }
+.no-scrollbar {
+  -ms-overflow-style: none !important;
+  scrollbar-width: none !important;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+.custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(var(--theme-primary-rgb), 0.2);
+  border-radius: 10px;
+}
+
+.prose pre::-webkit-scrollbar {
+  height: 4px;
+}
+.prose pre::-webkit-scrollbar-thumb {
+  background-color: rgba(var(--theme-primary-rgb), 0.3) !important;
+  border-radius: 9999px;
 }

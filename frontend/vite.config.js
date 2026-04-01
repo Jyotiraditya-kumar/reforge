@@ -38,6 +38,7 @@ export default defineConfig(({ command }) => {
         "@services":path.resolve(__dirname,'./src/services'),
         "@utils":path.resolve(__dirname,'./src/utils'),
         "@context":path.resolve(__dirname,'./src/context'),
+        "@flash-cards":path.resolve(__dirname,'./src/features/flash-cards'),
       }
     }
   }
