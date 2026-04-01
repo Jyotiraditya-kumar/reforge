@@ -1,25 +1,19 @@
 version: '3.8'
 
 services:
-  db:
-    image: postgres:15
-    container_name: ${CONTAINER_NAME_DB}
-    restart: always
-    environment:
-      POSTGRES_USER: ${POSTGRES_USER}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
-      POSTGRES_DB: ${POSTGRES_DB}
-    ports:
-      - "${HOST_DB_PORT}:5432"
+  backend:
+    build: ./backend
+    container_name: ${PROJECT_CENTURY}-reforge-backend
+    restart: unless-stopped
+    env_file:
+      - ${PROJECT_CENTURY}
     volumes:
-      - postgres_data:/var/lib/postgresql/data
+      - ./backend:/code
+  #  ports:
+  #    - "${PORT}:5050"
     networks:
       - reforge_network
-  
 networks:
   reforge_network:
-    driver: bridge
     external: true
-
-volumes:
-  postgres_data:
+    name: reforge_network

@@ -1,0 +1,26 @@
+version: '3.8'
+
+services:
+  53-reforge-db:
+    image: postgres:15-alpine
+    container_name: 53-reforge-db
+    restart: always
+    environment:
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
+    ports:
+      - "5332:5432"   # Exposing Port to be accesible via Dbeaver
+    volumes:
+      - reforge_db_data:/var/lib/postgresql/data
+    networks:
+      - reforge_network
+
+networks:
+  reforge_network:
+    name: reforge_network
+    external: true
+
+volumes:
+  reforge_db_data:
+    name: reforge_db_data
+
