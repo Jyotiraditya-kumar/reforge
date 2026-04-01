@@ -14,10 +14,16 @@ export default function FilterDropdown({ label, value, options, onChange, onClea
       
       <select 
         value={value || ""} 
-        onChange={(e) => onChange(e.target.value)}
+        onChange={(e) => {
+          if (e.target.value === "") {
+            onClear();
+          } else {
+            onChange(e.target.value);
+          }
+        }}
         className="absolute inset-0 w-full h-full opacity-0 cursor-pointer z-10 bg-[#1e293b] text-slate-200"
       >
-        <option value="" disabled className="bg-[#1e293b] text-slate-500">{label}</option>
+        <option value="">{`✕ Close`}</option>
         {options.map(opt => (
           <option 
             key={`${opt.label}-${opt.value}`} 
@@ -43,9 +49,9 @@ export default function FilterDropdown({ label, value, options, onChange, onClea
               e.stopPropagation(); 
               onClear(); 
             }} 
-            className="hover:text-red-400 text-slate-500 z-20 relative transition-colors"
+            className="hover:text-red-400 text-slate-500 z-20 relative transition-colors p-1 -m-1"
           >
-            <X size={12} />
+            <X size={14} />
           </button>
         )}
         <div className="h-3 w-[1px] bg-slate-700" />

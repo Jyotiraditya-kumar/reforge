@@ -212,7 +212,7 @@ export default function ProfileModal({ isOpen, onClose }) {
                 </div>
               </div>
 
-              <div>
+              {/* <div>
                 <label className="block text-[9px] font-black text-slate-500 uppercase mb-1.5 ml-1 tracking-widest">Landing Path</label>
                 <div className="relative">
                    <div className="absolute left-3 top-1/2 -translate-y-1/2 text-indigo-400">
@@ -231,7 +231,7 @@ export default function ProfileModal({ isOpen, onClose }) {
                   </select>
                   <ChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-600 pointer-events-none" size={12} />
                 </div>
-              </div>
+              </div> */}
 
               <div className="space-y-3">
                 <button
@@ -274,7 +274,7 @@ export default function ProfileModal({ isOpen, onClose }) {
                 </div>
               </div>
 
-              <div className="space-y-3 pt-1 border-t border-slate-800/50">
+              {/* <div className="space-y-3 pt-1 border-t border-slate-800/50">
                 <div className="flex items-center justify-between p-3 bg-slate-950 rounded-xl border border-slate-800">
                   <div className="flex items-center gap-3">
                     <div className="p-1.5 bg-indigo-500/10 text-indigo-400 rounded-lg"><Activity size={14} /></div>
@@ -304,7 +304,7 @@ export default function ProfileModal({ isOpen, onClose }) {
                     </button>
                   ))}
                 </div>
-              </div>
+              </div> */}
             </div>
           </div>
 

@@ -1,9 +1,9 @@
 import React from "react";
 
-const Logo = ({ width = "180px", height = "auto" }) => {
+const Logo = () => {
   return (
-    <div className="group w-fit">
-      <svg viewBox="0 0 520 180" width={width} height={height} fill="none">
+    <div className="group w-24 sm:w-30 md:w-44 h-auto flex items-center transition-all duration-300">
+      <svg viewBox="0 0 520 180"fill="none" xmlns="http://www.w3.org/2000/svg" className="w-full h-full">
         <defs>
           <radialGradient id="impactGlow" cx="0" cy="0" r="1" gradientUnits="userSpaceOnUse" gradientTransform="translate(90 100) scale(55)">
             <stop offset="0" stopColor="#F97316" />
@@ -54,6 +54,7 @@ const Logo = ({ width = "180px", height = "auto" }) => {
           letterSpacing="-0.04em"
           fill="#F8FAFC"
           fontFamily="Inter, sans-serif"
+          className="select-none"
         >
           REFORGE
         </text>
