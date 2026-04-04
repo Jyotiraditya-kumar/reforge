@@ -4,7 +4,7 @@ import { useWorkspace } from '@context/WorkspaceContext';
 import Logo from './Logo';
 import { 
   LogOut, Layers, Database, Zap, 
-  ChevronDown, Plus, CloudDownload, Settings, Activity, Library, X,ShieldCheck
+  ChevronDown, Plus, CloudDownload, Settings, Activity, Library, X, ShieldCheck
 } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import ProfileModal from '../features/profile/components/ProfileModal';
@@ -34,6 +34,7 @@ export default function Navbar() {
 
   const isInsideSector = location.pathname.split('/').filter(Boolean).length >= 2;
   const showSectorUI = user && workspace && isInsideSector;
+  const activeWsKey = workspace?.key || localStorage.getItem('active_workspace_key') || workspaces[0]?.key;
 
   const navLinks = [
     { name: 'HUB', path: 'hub', icon: Database }, 
@@ -141,8 +142,8 @@ export default function Navbar() {
           </div>
 
           <div className="hidden lg:flex items-center bg-white/[0.03] p-1 rounded-xl border border-white/5">
-            {showSectorUI && !loading && navLinks.map((link) => {
-              const fullPath = `/${workspace?.key}/${link.path}`;
+            {user && !loading && activeWsKey && navLinks.map((link) => {
+              const fullPath = `/${activeWsKey}/${link.path}`;
               const isActive = location.pathname.startsWith(fullPath);
               return (
                 <Link 
@@ -220,11 +221,11 @@ export default function Navbar() {
         </div>
       )}
 
-      {showSectorUI && !isSwitcherOpen && (
+      {user && activeWsKey && !isSwitcherOpen && (
         <div className="lg:hidden fixed bottom-0 left-0 right-0 z-[100] bg-slate-950 border-t border-white/5 px-6 py-3 pb-8">
           <div className="flex justify-between items-center max-w-md mx-auto">
             {navLinks.map((link) => {
-              const fullPath = `/${workspace?.key}/${link.path}`;
+              const fullPath = `/${activeWsKey}/${link.path}`;
               const isActive = location.pathname.startsWith(fullPath);
               return (
                 <Link key={link.name} to={fullPath} className={`flex flex-col items-center gap-1.5 ${isActive ? "text-theme-primary" : "text-slate-600"}`}>

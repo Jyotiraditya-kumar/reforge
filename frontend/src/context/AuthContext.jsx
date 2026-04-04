@@ -22,7 +22,8 @@ export const AuthProvider = ({ children }) => {
 
         const authPaths = ['/login', '/register'];
         if (userData && authPaths.includes(location.pathname)) {
-          navigate('/hub', { replace: true });
+          const savedKey = localStorage.getItem('active_workspace_key');
+          navigate(savedKey ? `/${savedKey}/hub` : '/hub', { replace: true });
         }
       } catch (error) {
         setUser(null);
@@ -43,9 +44,8 @@ export const AuthProvider = ({ children }) => {
       
       setUser(userData);
       
-
-
-      navigate('/hub', { replace: true });
+      const savedKey = localStorage.getItem('active_workspace_key');
+      navigate(savedKey ? `/${savedKey}/hub` : '/hub', { replace: true });
       
       return userData;
     } catch (error) {
