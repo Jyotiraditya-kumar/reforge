@@ -3,12 +3,14 @@ from flask import abort, jsonify, request, Blueprint
 from flask_login import current_user,login_required
 from app.models import db
 from app.models.models import UserProblem, User, Problem, ReviewSession,Tag
+from app.models.tasks import AI_Prompt, FlashcardTask, TaskStatus
+from app.models.flash_cards import FlashcardList, Flashcard
 import requests
 from sqlalchemy import func, or_, text
 from datetime import datetime, timedelta
 import requests
 from concurrent.futures import ThreadPoolExecutor
-
+from flask import current_app
 admin_bp = Blueprint("api/admin", __name__)
 
 
@@ -89,6 +91,7 @@ def search_leetcode():
                 )
         return (jsonify({"results": results}), 200)
     except Exception as e:
+        current_app.logger.error(e,exc_info=True)
         return (jsonify({"error": str(e)}), 500)
 
 
@@ -169,3 +172,141 @@ def get_system_health():
         "global_accuracy": f"{int(global_accuracy)}%",
         "top_leaches": [{"title": p.title, "fails": p.fail_count} for p in leach_problems]
     })
+
+
+
+@admin_bp.route('/neural/prompts', methods=['GET'])
+@admin_required
+def get_prompts():
+    prompts = db.session.query(AI_Prompt).filter(AI_Prompt.is_active == True).all()
+    return jsonify([p.to_dict() for p in prompts])
+
+@admin_bp.route('/neural/tasks', methods=['GET'])
+@admin_required
+def get_tasks():
+    tasks = db.session.query(FlashcardTask).order_by(FlashcardTask.created_at.desc()).all()
+    return jsonify([t.to_dict() for t in tasks])
+
+@admin_bp.route('/neural/tasks', methods=['POST'])
+@admin_required
+def create_task():
+    data = request.get_json()
+    is_custom = data.get('is_custom', False)    
+    if is_custom:
+        custom_config = data.get('custom_config', {})
+        persona = custom_config.get('persona', 'Act as a technical educator.')
+        topics = ", ".join(custom_config.get('topics', []))
+        subject = data.get('subject')
+        final_prompt = (
+            f"Task: Generate 30 technical flashcards for {subject}.\n"
+            f"Must Include: {topics}\n\n"
+            f"Output Requirement: Return ONLY a JSON object with 'cards' array "
+            f"containing 'front', 'back', and 'tags' fields. Use LaTeX for formulas."
+        )
+        prompt_id = data.get('prompt_id') 
+        prompt_text=final_prompt
+    else:
+        prompt_template = db.session.get(AI_Prompt, data.get('prompt_id'))
+        if not prompt_template:
+            return jsonify({"error": "Prompt template not found"}), 404
+        try:
+            prompt_text = prompt_template.template
+        except KeyError:
+            prompt_text = prompt_template.template.replace("{subject}", subject)
+            
+        prompt_id = prompt_template.id
+        persona = prompt_template.persona
+
+    new_task = FlashcardTask(
+        workspace_id=data.get('workspace_id'),
+        prompt_id=prompt_id,
+        prompt=prompt_text,
+        persona=persona,
+        list_metadata=data.get('list_metadata'),
+        status=TaskStatus.PENDING
+    )
+
+    db.session.add(new_task)
+    db.session.commit()
+
+    return jsonify(new_task.to_dict()), 201
+
+@admin_bp.route('/workspaces/<int:ws_id>/lists', methods=['GET'])
+@admin_required
+def get_workspace_lists(ws_id):
+    from app.models.flash_cards import FlashcardList 
+    lists = db.session.query(FlashcardList).filter(FlashcardList.workspace_id == ws_id).all()
+    return jsonify([{"id": l.id, "name": l.name} for l in lists])
+
+
+
+@admin_bp.route('/neural/tasks/<int:task_id>/commit', methods=['POST'])
+@admin_required
+def commit_task(task_id):
+    task = db.session.get(FlashcardTask, task_id)
+    
+    if not task or task.status != TaskStatus.COMPLETED:
+        return jsonify({"error": "Task not ready for commitment"}), 400
+
+    if not task.result_json or 'cards' not in task.result_json:
+        return jsonify({"error": "No cards found in task results"}), 400
+    try:
+        metadata = task.list_metadata  
+        target_list_id = None
+        if metadata.get('mode') == 'new':
+            new_list = FlashcardList(
+                name=metadata.get('list_name'),
+                workspace_id=task.workspace_id,
+            )
+            db.session.add(new_list)
+            db.session.flush()  
+            target_list_id = new_list.id
+        else:
+            target_list_id = metadata.get('list_id')
+
+        cards_to_create = []
+        for card_data in task.result_json['cards']:
+            new_card = Flashcard(
+                list_id=target_list_id,
+                front=card_data.get('front'),
+                back=card_data.get('back'),
+                tags=card_data.get('tags', [])
+            )
+            cards_to_create.append(new_card)
+        
+        db.session.add_all(cards_to_create)
+        task.status = TaskStatus.ARCHIVED 
+        db.session.commit()
+        return jsonify({
+            "message": f"Successfully integrated {len(cards_to_create)} cards.",
+            "list_id": target_list_id
+        })
+
+    except Exception as e:
+        db.session.rollback()
+        current_app.logger.error(f"Commit Error: {str(e)}")
+        return jsonify({"error": "Failed to integrate data into database"}), 500
+
+
+
+@admin_bp.route('/neural/prompts', methods=['POST'])
+@admin_required
+def create_ai_prompt():
+    data = request.get_json()
+    if not data.get('name') or not data.get('template'):
+        return jsonify({"error": "Missing template metadata"}), 400
+
+    new_prompt = AI_Prompt(
+        name=data.get('name'),
+        template=data.get('template'),
+        is_active=data.get('is_active', True)
+    )
+    
+    db.session.add(new_prompt)
+    try:
+        db.session.commit()
+    except Exception as e:
+        db.session.rollback()
+        return jsonify({"error": "Prompt name must be unique"}), 409
+
+    return jsonify(new_prompt.to_dict()), 201

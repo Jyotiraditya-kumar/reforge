@@ -2,8 +2,8 @@ import os
 from pathlib import Path
 from dotenv import load_dotenv
 
-basedir = Path(__file__).resolve().parent.parent.parent
-env_file = basedir / ".env"
+BASE_DIR = Path(__file__).resolve().parent
+env_file = BASE_DIR / ".env"
 load_dotenv(dotenv_path=env_file)
 
 
@@ -23,6 +23,6 @@ class Config:
     SQLALCHEMY_TRACK_MODIFICATIONS = False
     SESSION_COOKIE_SAMESITE = "Lax"
     SESSION_COOKIE_SECURE = False
-    UPLOAD_FOLDER = basedir / "static/uploads"
+    UPLOAD_FOLDER = BASE_DIR / "static/uploads"
     Path(UPLOAD_FOLDER).mkdir(parents=True, exist_ok=True)
 

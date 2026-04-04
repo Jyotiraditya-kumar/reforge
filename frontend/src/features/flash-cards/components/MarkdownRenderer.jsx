@@ -6,6 +6,7 @@ import 'katex/dist/katex.min.css';
 import 'highlight.js/styles/atom-one-dark.css'; 
 import remarkBreaks from 'remark-breaks';
 import remarkGfm from 'remark-gfm';
+import rehypeRaw from 'rehype-raw';
 
 export default function MarkdownRenderer({ content }) {
   return (
@@ -14,6 +15,7 @@ export default function MarkdownRenderer({ content }) {
         remarkPlugins={[remarkMath,remarkBreaks,remarkGfm]} 
         rehypePlugins={[
           rehypeKatex, 
+          rehypeRaw,
           [rehypeHighlight, { ignoreMissing: true }] 
         ]}
       >

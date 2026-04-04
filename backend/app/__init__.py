@@ -3,14 +3,19 @@ from flask_login import current_user
 from app.models import db
 from app.models.models import User
 from app.models import flash_cards
+from app.models import tasks
 from app.config import Config
 from app.extensions import cors,oauth,migrate,login_manager
 from werkzeug.middleware.proxy_fix import ProxyFix
+from app.services.logger import setup_logger
+from app.services.error_handler import register_error_handlers
 
 
 
 def create_app():
     app = Flask(__name__)
+    app.logger = setup_logger('Reforge API')
+    register_error_handlers(app)
     app.wsgi_app = ProxyFix(app.wsgi_app, x_proto=1, x_host=1)
     @app.before_request
     def before_request():

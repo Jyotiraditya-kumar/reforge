@@ -42,7 +42,6 @@ def register():
 @auth_bp.route("/login", methods=["POST"])
 def login():
     data = request.json
-    print("data", data)
     user = db.session.query(User).filter_by(username=data["username"]).first()
     if user and user.check_password(data["password"]):
         login_user(user)
