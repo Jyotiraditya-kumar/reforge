@@ -1,17 +1,23 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { X, FolderPlus, Type, AlignLeft, Sparkles } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { workspaceAPI,flashcardsAPI } from '@/services/api';
 
-export default function CreateListModal({ isOpen, onClose, onCreated, workspaceId }) {
-  const [formData, setFormData] = useState({ name: '', description: '' });
+export default function CreateListModal({ isOpen, onClose, onCreated, workspaceId,initialData }) {
+  const [formData, setFormData] = useState({ name: '' , description: '',list_id: null});
   const [isSubmitting, setIsSubmitting] = useState(false);
-
+  const [isEditMode, setIsEditMode] = useState(false);
   const handleSubmit = async (e) => {
     e.preventDefault();
     setIsSubmitting(true);
+    let callBack = null;
+    if (isEditMode) {
+      callBack =()=> flashcardsAPI.updateFlashcardList(formData.list_id, formData);
+    } else {
+      callBack =() => workspaceAPI.createFlashcardList(workspaceId, formData);
+    }
     try {
-        await workspaceAPI.createFlashcardList(workspaceId, formData);
+        await callBack();
       onCreated(); 
       onClose();
     } catch (err) {
@@ -20,6 +26,15 @@ export default function CreateListModal({ isOpen, onClose, onCreated, workspaceI
       setIsSubmitting(false);
     }
   };
+
+  useEffect(() => {
+    if (initialData) {
+      setFormData({ name: initialData.name, description: initialData.description ,list_id: initialData.id});
+      setIsEditMode(true);
+    } else {
+      setFormData({ name: '', description: '' });
+    }
+  }, [initialData]);
 
   if (!isOpen) return null;
 

@@ -1,5 +1,9 @@
 import { useState, useEffect } from 'react';
-import { Shield, Zap, Activity, Link, Database, BrainCircuit, Terminal,Cpu} from 'lucide-react';
+import { 
+  Shield, Zap, Activity, Link, Database, 
+  BrainCircuit, Terminal, Cpu, ArrowLeft, LayoutGrid 
+} from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
 
 // Components
 import LeetCodeSearch from './components/LeetCodeSearch'; 
@@ -10,9 +14,10 @@ import GeminiGenerator from './components/GeminiGenerator';
 import { adminAPI, workspaceAPI } from '@services/api';
 
 export default function AdminDashboard() {
-  const [activeTab, setActiveTab] = useState('ingest');
+  const [activeTab, setActiveTab] = useState('neural'); 
   const [workspaces, setWorkspaces] = useState([]);
   const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
 
   useEffect(() => {
     const initializeDashboard = async () => {
@@ -80,36 +85,52 @@ export default function AdminDashboard() {
   const currentTab = TABS.find(t => t.id === activeTab);
 
   return (
-    <div className="min-h-screen bg-[#0f172a] text-slate-200 p-4 md:p-8 pb-24 font-sans">
+    <div className="min-h-screen bg-[#0f172a] text-slate-200 p-4 md:p-8 pb-24 font-sans selection:bg-indigo-500/30">
       <div className="max-w-7xl mx-auto">
-        
-
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10">
+                <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 mb-10 pb-6 border-b border-slate-800/60">          
           <div className="flex items-center gap-4">
             <div className="bg-indigo-500/10 p-3 rounded-2xl border border-indigo-500/20 shadow-lg shadow-indigo-500/5">
               <Shield className="text-indigo-500" size={32} />
             </div>
             <div>
               <div className="flex items-center gap-2">
-                <h1 className="text-3xl font-black text-white tracking-tight">Root Terminal</h1>
+                <h1 className="text-3xl font-black text-white tracking-tight uppercase italic">Root Terminal</h1>
                 <span className="bg-slate-800 text-slate-400 text-[10px] px-2 py-0.5 rounded font-mono border border-slate-700">v3.1.0</span>
               </div>
-              <p className="text-slate-500 text-sm font-mono uppercase tracking-widest mt-1">
+              <p className="text-slate-500 text-[10px] font-mono uppercase tracking-[0.3em] mt-1 opacity-70">
                 System Oversight & Content Control
               </p>
             </div>
           </div>
-
-          <div className="hidden lg:flex items-center gap-4 bg-[#1e293b] px-4 py-2 rounded-xl border border-slate-800">
-             <div className="text-right">
-                <p className="text-[9px] font-mono text-slate-500 uppercase">Active Workspace Context</p>
+          <div className="flex items-center gap-3">
+            <div className="hidden lg:flex items-center gap-4 bg-slate-900/80 px-4 py-2 rounded-xl border border-slate-800/50">
+              <div className="text-right">
+                <p className="text-[8px] font-mono text-slate-500 uppercase tracking-widest">Workspace Context</p>
                 <p className="text-xs font-bold text-slate-300">{workspaces.length} Nodes Online</p>
-             </div>
-             <Terminal size={20} className="text-slate-600" />
+              </div>
+              <div className="w-px h-6 bg-slate-800" />
+              <Terminal size={18} className="text-slate-600" />
+            </div>
+            <button 
+              onClick={() => navigate('/hub')}
+              className="flex items-center gap-3 px-5 py-2.5 bg-slate-900 border border-slate-800 rounded-xl hover:border-red-500/40 hover:bg-red-500/5 transition-all group shadow-xl"
+            >
+              <div className="flex flex-col items-end">
+                <span className="text-[10px] font-black text-slate-400 group-hover:text-white uppercase tracking-widest transition-colors">
+                  Exit to Hub
+                </span>
+                <span className="text-[8px] font-mono text-slate-600 group-hover:text-red-500/50 uppercase transition-colors">
+                  Terminate Session
+                </span>
+              </div>
+              <div className="p-1.5 rounded-lg bg-slate-800 group-hover:bg-red-500/10 transition-all">
+                <ArrowLeft size={16} className="text-slate-500 group-hover:text-red-400" />
+              </div>
+            </button>
           </div>
         </div>
 
-        <div className="flex flex-wrap gap-2 mb-8 bg-[#1e293b] p-1.5 rounded-2xl border border-slate-800 w-fit">
+        <div className="flex flex-wrap gap-2 mb-8 bg-[#1e293b] p-1.5 rounded-2xl border border-slate-800 w-fit shadow-2xl">
           {TABS.map(tab => (
             <button
               key={tab.id}
@@ -124,19 +145,19 @@ export default function AdminDashboard() {
                 size={18} 
                 className={`${activeTab === tab.id ? tab.color : ''} ${activeTab === 'neural' && tab.id === 'neural' ? 'animate-pulse' : ''}`} 
               />
-              {tab.label}
+              <span className="uppercase tracking-tighter">{tab.label}</span>
             </button>
           ))}
         </div>
 
-        <div className="mb-6 px-1 flex items-center gap-2">
-            <div className={`w-1 h-4 rounded-full ${currentTab.color.replace('text', 'bg')}`} />
-            <span className="text-xs font-mono text-slate-500 uppercase tracking-tighter">
-                Sub-Module: {currentTab.description}
+        <div className="mb-6 px-2 flex items-center gap-3">
+            <div className={`w-1 h-4 rounded-full animate-pulse ${currentTab.color.replace('text', 'bg')}`} />
+            <span className="text-[10px] font-mono text-slate-500 uppercase tracking-widest">
+              Active Module: <span className="text-slate-300">{currentTab.description}</span>
             </span>
         </div>
 
-        <div className="transition-all duration-300 ease-in-out transform">
+        <div className="transition-all duration-500 ease-in-out">
           {activeTab === 'ingest' && <LeetCodeSearch workspaces={workspaces} />}
           {activeTab === 'neural' && <GeminiGenerator workspaces={workspaces} />}
           {activeTab === 'health' && <HealthMonitor />}

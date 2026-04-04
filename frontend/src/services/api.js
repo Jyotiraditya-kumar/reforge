@@ -81,6 +81,7 @@ export const flashcardsAPI = {
                              return api.post(`/flashcards/${listId}/bulk-import`, formData, {headers: { 'Content-Type': 'multipart/form-data' }});
                          },
   deleteFlashcardList:   (listId) => api.delete(`/flashcards/list/${listId}`),
+  updateFlashcardList:   (listId, data) => api.put(`/flashcards/list/${listId}`, data),
   getGlobalTags:         () => api.get('/flashcards/tags/global')
   };
 

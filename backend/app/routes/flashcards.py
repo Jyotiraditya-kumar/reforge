@@ -134,6 +134,18 @@ def delete_list(list_id):
     db.session.commit()
     return jsonify({"message": "Vault sector purged"}), 200
 
+@flashcards_bp.route('/list/<int:list_id>', methods=['PUT'])
+def update_list(list_id):
+    data = request.get_json()
+    deck = db.session.query(FlashcardList).get_or_404(list_id)
+    
+    if 'name' in data:
+        deck.name = data['name']
+    if 'description' in data:
+        deck.description = data['description']
+    db.session.commit()
+    return jsonify({"message": "Vault sector updated"}), 200
+
 
 
 @flashcards_bp.route('/tags/global', methods=['GET'])
