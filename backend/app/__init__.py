@@ -5,7 +5,7 @@ from app.models.models import User
 from app.models import flash_cards
 from app.models import tasks
 from app.config import Config
-from app.extensions import cors,oauth,migrate,login_manager
+from app.extensions import cors,oauth,migrate,login_manager,redis
 from werkzeug.middleware.proxy_fix import ProxyFix
 from app.services.logger import setup_logger
 from app.services.error_handler import register_error_handlers
@@ -26,7 +26,8 @@ def create_app():
     db.init_app(app)
     oauth.init_app(app)
     cors.init_app(app)
-    migrate.init_app(app, db, render_as_batch=True, compare_type=True)
+    migrate.init_app(app, db, render_as_batch=True, compare_type=True)    
+    redis.init_app(app)
 
     login_manager.init_app(app)
     login_manager.login_view = "api.auth.login"

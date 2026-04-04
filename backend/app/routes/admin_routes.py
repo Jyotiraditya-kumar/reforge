@@ -11,6 +11,8 @@ from datetime import datetime, timedelta
 import requests
 from concurrent.futures import ThreadPoolExecutor
 from flask import current_app
+from app.utils.decorators import cache_response
+from app import redis as redis_client
 admin_bp = Blueprint("api/admin", __name__)
 
 
@@ -177,6 +179,7 @@ def get_system_health():
 
 @admin_bp.route('/neural/prompts', methods=['GET'])
 @admin_required
+@cache_response(timeout=6000) 
 def get_prompts():
     prompts = db.session.query(AI_Prompt).filter(AI_Prompt.is_active == True).all()
     return jsonify([p.to_dict() for p in prompts])
@@ -228,11 +231,13 @@ def create_task():
 
     db.session.add(new_task)
     db.session.commit()
+    redis_client.lpush("gemini_task_queue", new_task.id)
 
     return jsonify(new_task.to_dict()), 201
 
 @admin_bp.route('/workspaces/<int:ws_id>/lists', methods=['GET'])
 @admin_required
+@cache_response(timeout=6000)
 def get_workspace_lists(ws_id):
     from app.models.flash_cards import FlashcardList 
     lists = db.session.query(FlashcardList).filter(FlashcardList.workspace_id == ws_id).all()
@@ -310,3 +315,13 @@ def create_ai_prompt():
         return jsonify({"error": "Prompt name must be unique"}), 409
 
     return jsonify(new_prompt.to_dict()), 201
+
+
+
+@admin_bp.route('/purge-cache', methods=['POST'])
+@login_required
+def purge_system_cache():
+    if not current_user.is_admin:
+        return jsonify({"error": "Unauthorized"}), 403    
+    redis_client.flushdb()
+    return jsonify({"message": "Neural cache purged successfully"}), 200

@@ -4,11 +4,13 @@ from app.models.models import Workspace, Grouping, Tag, Problem,UserWorkspaceSet
 from app.models.flash_cards import FlashcardList, Flashcard
 from sqlalchemy import or_,func
 from flask_login import current_user
+from app.utils.decorators import cache_response, de_cache
 
-workspace_bp = Blueprint('api/workspace', __name__)
+workspace_bp = Blueprint('api/workspaces', __name__)
 
 
 @workspace_bp.route('/<int:ws_id>', methods=['GET'])
+@cache_response(timeout=6000)
 def get_workspace_details(ws_id):
     ws = db.session.get(Workspace, ws_id)
     if not ws:
@@ -28,6 +30,7 @@ def get_workspace_details(ws_id):
     })
 
 @workspace_bp.route('/all', methods=['GET'])
+@cache_response(timeout=6000)
 def get_all_workspaces():
     workspaces = db.session.query(Workspace).filter(
         or_(Workspace.user_id == current_user.id, Workspace.user_id == None)
@@ -50,6 +53,7 @@ def get_all_workspaces():
     return jsonify(results)
 
 @workspace_bp.route('/<int:ws_id>/groupings', methods=['GET'])
+@cache_response(timeout=6000)
 def get_hierarchy(ws_id):
     all_groups = db.session.query(Grouping).filter_by(workspace_id=ws_id).all()
     
@@ -67,6 +71,7 @@ def get_hierarchy(ws_id):
     return jsonify(tree)
 
 @workspace_bp.route('/<int:ws_id>/tags', methods=['GET'])
+@cache_response(timeout=6000)
 def get_workspace_tags(ws_id):
     workspace = db.session.get(Workspace, ws_id)
     if not workspace:
@@ -119,6 +124,7 @@ def get_workspace_tags(ws_id):
 
 
 @workspace_bp.route('/create', methods=['POST'])
+@de_cache("/workspaces/all*")
 def create_workspace():
     data = request.get_json()
     name = data.get('name')
@@ -142,6 +148,8 @@ def create_workspace():
 
 
 @workspace_bp.route('/<int:ws_id>/config', methods=['PATCH'])
+@de_cache("/workspaces/{ws_id}*") # Clears specific workspace details and 'all' list
+@de_cache("/workspaces/all*")
 def update_workspace_config(ws_id):
     ws = db.session.get(Workspace, ws_id)
     if not ws:
@@ -176,6 +184,7 @@ def update_workspace_config(ws_id):
     
 
 @workspace_bp.route('/<int:ws_id>/flashcard-lists', methods=['GET'])
+@cache_response(timeout=3600)
 def get_flashcard_lists(ws_id):
     lists = db.session.query(FlashcardList).filter(FlashcardList.workspace_id == ws_id).all()
     
@@ -189,6 +198,7 @@ def get_flashcard_lists(ws_id):
 
 
 @workspace_bp.route('/<int:ws_id>/flashcard-lists', methods=['POST'])
+@de_cache("/workspaces/{ws_id}/flashcard-lists*")
 def create_flashcard_list(ws_id):
     data = request.get_json()
     

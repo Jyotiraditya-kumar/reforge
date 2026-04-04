@@ -24,5 +24,6 @@ class Config:
     SESSION_COOKIE_SAMESITE = "Lax"
     SESSION_COOKIE_SECURE = False
     UPLOAD_FOLDER = BASE_DIR / "static/uploads"
+    REDIS_URL = os.getenv("REDIS_URL")
     Path(UPLOAD_FOLDER).mkdir(parents=True, exist_ok=True)
 

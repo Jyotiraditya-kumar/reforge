@@ -1,6 +1,7 @@
 import os
 import time
 import json
+import redis 
 from google import genai
 from google.genai import types
 from datetime import datetime
@@ -43,56 +44,69 @@ class NeuralWorker:
         self.api_key = os.environ.get("GEMINI_API_KEY")
         self.client = genai.Client(api_key=self.api_key)
         self.model_id = os.environ.get("GEMINI_MODEL_ID", "gemini-3-flash-preview")
+        self.redis_conn = redis.from_url(os.environ.get("REDIS_URL"))
+        self.queue_name = "gemini_task_queue"
 
-    def execute_workflow(self):
-        # 1. Fetch pending tasks
-        stmt = select(FlashcardTask).where(
-            (FlashcardTask.status == TaskStatus.PENDING) | 
-            ((FlashcardTask.status == TaskStatus.FAILED) & (FlashcardTask.attempts < FlashcardTask.max_retries))
-        )
-        tasks = db.session.execute(stmt).scalars().all()
+    def process_specific_task(self, task_id):
+        task = db.session.get(FlashcardTask, task_id)
+        if not task:
+            logger.warning(f"Task {task_id} not found in DB.")
+            return
+        if task.status in [TaskStatus.COMPLETED, TaskStatus.PROCESSING]:
+            return
+        try:
+            logger.info(f"🚀 Neural Core Awakening: Task {task.id}")
+            task.status = TaskStatus.PROCESSING
+            task.attempts += 1
+            db.session.commit()
+            config = types.GenerateContentConfig(
+                system_instruction=task.persona,
+                response_mime_type="application/json",
+                temperature=0.1, 
+            )
 
-        for task in tasks:
-            try:
-                logger.info(f"Initializing Task {task.id}...")
-                task.status = TaskStatus.PROCESSING
-                task.attempts += 1
-                db.session.commit()
-                persona = task.persona 
-                
-                config = types.GenerateContentConfig(
-                    system_instruction=persona,
-                    response_mime_type="application/json",
-                    temperature=0.1, 
-                )
-
-                response = self.client.models.generate_content(
-                    model=self.model_id,
-                    contents=task.prompt,
-                    config=config
-                )
-                result_data = robust_json_parser(response.text)
-                
+            response = self.client.models.generate_content(
+                model=self.model_id,
+                contents=task.prompt,
+                config=config
+            )
+            result_data = robust_json_parser(response.text)
+            
+            if result_data:
                 task.result_json = result_data
                 task.status = TaskStatus.COMPLETED
-                logger.info(f"SUCCESS: Task {task.id} finalized.")
+                logger.info(f"✅ Task {task.id} finalized.")
+            else:
+                raise ValueError("JSON Parsing Failed")
 
-            except Exception as e:
-                logger.error(f"CRITICAL FAILURE: Task {task.id} -> {str(e)}")
-                task.status = TaskStatus.FAILED
-                task.error_log = str(e)
-                
-                if "429" in str(e):
-                    logger.info("Rate limit reached. Entering 60s cooldown...")
-                    time.sleep(60)
+        except Exception as e:
+            logger.error(f"❌ Task {task.id} Failure: {str(e)}")
+            task.status = TaskStatus.FAILED
+            task.error_log = str(e)
             
-            finally:
-                db.session.commit()
+            if "429" in str(e):
+                logger.info("Rate limit hit. Sleeping...")
+                time.sleep(30)
+        
+        finally:
+            db.session.commit()
+
+    def run_event_loop(self):
+        logger.info(f"Worker listening on Redis queue: {self.queue_name}")
+        
+        while True:
+            try:
+                result = self.redis_conn.brpop(self.queue_name, timeout=0)
+                
+                if result:
+                    task_id = int(result[1])
+                    self.process_specific_task(task_id)
+            except Exception as e:
+                logger.error(f"Worker Loop Error: {e}")
+                time.sleep(5)
 
 if __name__ == "__main__":
-    app=create_app()
+    app = create_app()
     with app.app_context():
         worker = NeuralWorker()
-        while True:
-            worker.execute_workflow()
-            time.sleep(10) 
+        worker.run_event_loop()

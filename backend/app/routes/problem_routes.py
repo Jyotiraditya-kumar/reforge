@@ -13,6 +13,7 @@ from sqlalchemy import asc, desc, or_, text,func
 from sqlalchemy.orm import contains_eager,joinedload
 from sqlalchemy import cast, Date,True_,Boolean,Integer
 from datetime import date
+from app.utils.decorators import cache_response, de_cache
 
 problems_bp = Blueprint('problems', __name__)
 
@@ -23,6 +24,7 @@ from sqlalchemy import func, or_
 from sqlalchemy import and_, or_, func, cast, Integer, Boolean
 
 @problems_bp.route('/all', methods=['GET'])
+@cache_response(timeout=6000)
 def get_problems():
     ws_id = request.args.get('workspace_id', type=int)
     grouping_id = request.args.get('grouping_id', type=int)
@@ -124,6 +126,7 @@ def get_problems():
 
 @problems_bp.route('/patterns', methods=['GET'])
 @login_required
+@cache_response(timeout=6000)
 def get_mastery_stats():
     workspace_id = request.args.get('workspace_id', type=int)
     parent_id = request.args.get('parent_id', type=int)
@@ -254,6 +257,8 @@ JOIN parent_totals pt ON g.id = pt.top_level_parent_id;
         return jsonify({"error": "Internal Server Error"}), 500
 
 @problems_bp.route('/<int:id>', methods=['PUT'])
+@de_cache("/problems/all*")    
+@de_cache("/problems/patterns*")
 def update_problem(id):
     p = db.session.query(Problem).get_or_404(id)
     data = request.json

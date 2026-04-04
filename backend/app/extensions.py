@@ -3,11 +3,12 @@ from flask_migrate import Migrate
 from authlib.integrations.flask_client import OAuth
 from flask_cors import CORS
 from app.config import Config
+from flask_redis import FlaskRedis
 
 
 login_manager = LoginManager()
 
-
+redis = FlaskRedis()
 
 oauth = OAuth()
 oauth.register(

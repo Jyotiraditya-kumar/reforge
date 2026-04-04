@@ -1,7 +1,14 @@
 import { Terminal, ChevronRight, Zap } from "lucide-react";
 import { Link } from "react-router-dom";
+import { useAuth } from "@context/AuthContext";
 
 export function HeroSection() {
+    const { user } = useAuth();
+        const lastActiveWs = localStorage.getItem('active_workspace_key');
+    const startPath = user 
+        ? (lastActiveWs ? `/${lastActiveWs}/hub` : '/hub') 
+        : '/login';
+
     return (
         <section className="relative pt-20 pb-32 overflow-hidden">
             <div className="absolute top-0 left-1/2 -translate-x-1/2 w-full h-full bg-[radial-gradient(circle_at_center,_var(--tw-gradient-stops))] from-orange-500/10 via-transparent to-transparent -z-10" />
@@ -21,7 +28,7 @@ export function HeroSection() {
                 
                 <div className="mt-12 flex flex-col sm:flex-row items-center justify-center gap-4">
                     <Link 
-                        to="/login" 
+                        to={startPath} 
                         className="w-full sm:w-auto flex items-center justify-center gap-2 bg-orange-600 text-white px-10 py-4 rounded-2xl font-black uppercase tracking-widest hover:bg-orange-500 hover:shadow-[0_0_30px_rgba(249,115,22,0.4)] transition-all text-sm group"
                     >
                         Initialize Reforge <Zap size={18} className="group-hover:fill-current" />

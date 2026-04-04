@@ -18,6 +18,7 @@ export default function GeminiGenerator({ workspaces }) {
   
   const [previewTask, setPreviewTask] = useState(null);
 
+  // Form State
   const [selectedWorkspace, setSelectedWorkspace] = useState('');
   const [listMode, setListMode] = useState('existing'); 
   const [selectedList, setSelectedList] = useState('');
@@ -32,6 +33,10 @@ export default function GeminiGenerator({ workspaces }) {
   const activeTasks = useMemo(() => {
     return tasks.filter(task => task.status !== 'archived');
   }, [tasks]);
+
+  const hasActiveWorkflows = useMemo(() => {
+    return activeTasks.some(task => ['pending', 'processing'].includes(task.status));
+  }, [activeTasks]);
 
   const refreshData = useCallback(async () => {
     try {
@@ -48,9 +53,19 @@ export default function GeminiGenerator({ workspaces }) {
 
   useEffect(() => {
     refreshData();
-    const interval = setInterval(refreshData, 5000); 
-    return () => clearInterval(interval);
   }, [refreshData]);
+
+  useEffect(() => {
+    let interval = null;
+    
+    if (hasActiveWorkflows) {
+      interval = setInterval(refreshData, 3000);
+    }
+
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [hasActiveWorkflows, refreshData]);
 
   useEffect(() => {
     if (selectedWorkspace && selectedWorkspace !== "" && listMode === 'existing') {
@@ -106,7 +121,7 @@ export default function GeminiGenerator({ workspaces }) {
       setPreviewTask(null); 
       await refreshData(); 
     } catch (e) {
-      alert("Neural Commit Failure: Check Postgres Enum migration for 'archived' value.");
+      alert("Neural Commit Failure.");
     } finally {
       setCommittingId(null); 
     }
@@ -114,7 +129,6 @@ export default function GeminiGenerator({ workspaces }) {
 
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 animate-in fade-in duration-500 relative">
-      
       <div className="lg:col-span-5 xl:col-span-4 space-y-6">
         <div className="bg-[#1e293b] border border-slate-800 rounded-2xl p-6 shadow-2xl relative overflow-hidden">
           <div className="flex items-center gap-2 mb-8 border-b border-slate-800 pb-4">
@@ -228,8 +242,10 @@ export default function GeminiGenerator({ workspaces }) {
               <div><h2 className="text-lg font-bold text-white">Active Workflows</h2></div>
             </div>
             <div className="flex items-center gap-2 bg-[#0f172a] px-3 py-1.5 rounded-full border border-slate-800">
-                <div className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-                <span className="text-[9px] font-mono text-slate-400 uppercase tracking-widest">{activeTasks.length} Systems Active</span>
+                <div className={`w-1.5 h-1.5 rounded-full ${hasActiveWorkflows ? 'bg-emerald-500 animate-pulse' : 'bg-slate-700'}`} />
+                <span className="text-[9px] font-mono text-slate-400 uppercase tracking-widest">
+                  {hasActiveWorkflows ? 'Inference Active' : 'Neural Core Idle'}
+                </span>
             </div>
           </div>
 
@@ -263,7 +279,7 @@ export default function GeminiGenerator({ workspaces }) {
                               </span>
                             )}
                         </div>
-                        <span className="font-bold text-slate-100 text-lg leading-tight">{task.subject || 'Automated Batch'}</span>
+                        <span className="font-bold text-slate-100 text-lg leading-tight">{task?.list_metadata?.list_name || 'Automated Batch'}</span>
                         <div className="flex items-center gap-3 mt-1.5">
                            <span className="text-[9px] text-slate-500 flex items-center gap-1 font-mono">
                              <Clock size={10} /> {new Date(task.created_at).toLocaleTimeString()}
@@ -307,7 +323,6 @@ export default function GeminiGenerator({ workspaces }) {
       {previewTask && (
         <div className="fixed inset-0 z-[100] flex items-center justify-center p-4 md:p-6 bg-slate-950/90 backdrop-blur-md">
           <div className="bg-[#0f172a] border border-white/10 w-full max-w-6xl max-h-[90vh] rounded-[2.5rem] shadow-2xl flex flex-col overflow-hidden animate-in zoom-in-95 duration-300">
-            
             <div className="p-8 border-b border-white/5 flex justify-between items-center bg-slate-900/50">
               <div className="flex items-center gap-4">
                 <div className="p-3 bg-theme-primary/10 rounded-2xl border border-theme-primary/20">
