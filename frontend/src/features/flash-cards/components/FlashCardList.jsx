@@ -1,5 +1,5 @@
 import React, { useMemo } from 'react';
-import { Book, Zap, Loader2, SearchX, Plus, FileUp, Trash2, Box, Cpu } from 'lucide-react';
+import { Book, Zap, Loader2, SearchX, Plus, FileUp, Trash2, Box, Cpu, Pencil } from 'lucide-react';
 import { motion } from 'framer-motion';
 
 export default function FlashCardList({ 
@@ -9,7 +9,8 @@ export default function FlashCardList({
   onAddCard, 
   onBulkUpload,
   onDeleteDeck, 
-  searchQuery 
+  searchQuery ,
+  onEditDeck
 }) {
   
   const filteredDecks = useMemo(() => {
@@ -53,6 +54,13 @@ export default function FlashCardList({
               idleColor="text-theme-primary/40"
               activeColor="group-hover:text-theme-primary"
               onClick={(e) => { e.stopPropagation(); onAddCard(deck); }} 
+            />
+            <ActionButton 
+              icon={<Pencil size={18} />} 
+              label="Edit" 
+              idleColor="text-theme-primary/40"
+              activeColor="group-hover:text-theme-primary"
+              onClick={(e) => { e.stopPropagation(); onEditDeck(deck); }} 
             />
             <ActionButton 
               icon={<FileUp size={18} />} 

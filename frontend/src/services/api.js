@@ -47,6 +47,13 @@ export const adminAPI = {
     validateLinks:        () => api.get('/admin/validate-links'),
     getDirtyData:         () => api.get('/admin/dirty-data'),
     patchProblemMetadata: (problemId, metadata) => api.patch(`/admin/problems/${problemId}/metadata`, { metadata_bag: metadata }),
+
+    getPrompts:          () => api.get('/admin/neural/prompts'),
+    createPrompt:        (data) => api.post('/neural/prompts', data),   
+    getTasks:            () => api.get('/admin/neural/tasks'),
+    createTask:          (payload) => api.post('/admin/neural/tasks', payload),    
+    getWorkspaceLists:   (workspaceId) => api.get(`/admin/workspaces/${workspaceId}/lists`),    
+    commitTask:          (taskId) => api.post(`/admin/neural/tasks/${taskId}/commit`),
 };
 
 
@@ -74,6 +81,7 @@ export const flashcardsAPI = {
                              return api.post(`/flashcards/${listId}/bulk-import`, formData, {headers: { 'Content-Type': 'multipart/form-data' }});
                          },
   deleteFlashcardList:   (listId) => api.delete(`/flashcards/list/${listId}`),
+  updateFlashcardList:   (listId, data) => api.put(`/flashcards/list/${listId}`, data),
   getGlobalTags:         () => api.get('/flashcards/tags/global')
   };
 

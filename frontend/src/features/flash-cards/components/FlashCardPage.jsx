@@ -16,6 +16,7 @@ export function FlashCardPage() {
   const [addingToDeck, setAddingToDeck] = useState(null); 
   const [bulkUploadDeck, setBulkUploadDeck] = useState(null);
   const [deckToDelete, setDeckToDelete] = useState(null);
+  const [deckToEdit, setDeckToEdit] = useState(null);
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState("All");
   const [decks, setDecks] = useState([]);
@@ -114,10 +115,12 @@ export function FlashCardPage() {
             onAddCard={(deck) => setAddingToDeck(deck)}
             onBulkUpload={(deck) => setBulkUploadDeck(deck)}
             onDeleteDeck={(deck) => setDeckToDelete(deck)}
+            onEditDeck={(deck) => setDeckToEdit(deck)}
           />
         </div>
 
         <CreateListModal isOpen={isListModalOpen} onClose={() => setIsListModalOpen(false)} workspaceId={activeWorkspace?.id} onCreated={fetchDecks} />
+        <CreateListModal isOpen={!!deckToEdit} onClose={() => setDeckToEdit(null)} workspaceId={activeWorkspace?.id} onCreated={fetchDecks} initialData={deckToEdit} />
         <CreateCardModal isOpen={!!addingToDeck} onClose={() => setAddingToDeck(null)} listId={addingToDeck?.id} onCreated={fetchDecks} />
         <BulkUploadModal isOpen={!!bulkUploadDeck} onClose={() => setBulkUploadDeck(null)} listId={bulkUploadDeck?.id} onCreated={fetchDecks} />
         <DeleteConfirmModal isOpen={!!deckToDelete} onClose={() => setDeckToDelete(null)} onConfirm={handleConfirmDelete} itemName={deckToDelete?.name} />

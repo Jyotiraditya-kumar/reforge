@@ -4,7 +4,7 @@ import { useWorkspace } from '@context/WorkspaceContext';
 import Logo from './Logo';
 import { 
   LogOut, Layers, Database, Zap, 
-  ChevronDown, Plus, CloudDownload, Settings, Activity, Library, X
+  ChevronDown, Plus, CloudDownload, Settings, Activity, Library, X,ShieldCheck
 } from 'lucide-react';
 import { Link, useLocation } from 'react-router-dom';
 import ProfileModal from '../features/profile/components/ProfileModal';
@@ -157,6 +157,25 @@ export default function Navbar() {
           </div>
 
           <div className="flex items-center shrink-0">
+            {user?.is_admin && (
+             <Link 
+              to="/admin" 
+              className="relative p-2.5 rounded-xl border border-emerald-500/20 bg-emerald-500/5 
+                        hover:border-orange-500/50 hover:bg-orange-500/10 transition-all duration-500 group shadow-lg shadow-emerald-900/10"
+              title="Access Root Terminal"
+            >
+              <div className="absolute inset-0 bg-emerald-500/10 blur-md rounded-full animate-pulse group-hover:hidden" />
+              <div className="absolute inset-0 bg-orange-500/20 blur-xl rounded-full opacity-0 
+                              group-hover:opacity-100 transition-opacity duration-300 animate-pulse" />
+                <ShieldCheck 
+                size={20} 
+                className="text-emerald-500/70 group-hover:text-orange-400 group-hover:drop-shadow-[0_0_10px_rgba(249,115,22,0.5)]
+                          transition-all duration-500 relative z-10" 
+              />
+              <div className="absolute top-1.5 right-1.5 w-1 h-1 bg-emerald-500/50 rounded-full 
+                              group-hover:bg-orange-500 group-hover:animate-ping transition-all duration-300" />
+            </Link>
+            )}
             {user ? (
               <div className="flex items-center gap-2 bg-white/[0.03] border border-white/5 p-1 rounded-full">
                 <UserProfilePhoto user={user} onClick={() => setIsProfileOpen(true)} className="h-7 w-7 md:h-8 md:w-8" />
