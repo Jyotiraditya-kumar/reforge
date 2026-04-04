@@ -1,4 +1,4 @@
-from flask import request, jsonify,Blueprint
+from flask import request, jsonify,Blueprint,current_app
 from flask_login import login_required
 from app import db
 from app.models.models import Workspace, Grouping, Tag, Problem, UserProblem
@@ -88,4 +88,5 @@ def commit_gate():
         }), 201
     except Exception as e:
         db.session.rollback()
+        current_app.logger.error(f"Bulk commit failed: {str(e)}")
         return jsonify({"error": "Bulk commit failed", "details": str(e)}), 500

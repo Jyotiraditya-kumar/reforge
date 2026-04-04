@@ -1,18 +1,37 @@
 version: '3.8'
 
 services:
-  backend:
+  reforge-backend:
     build: ./backend
     container_name: ${PROJECT_CENTURY}-reforge-backend
     restart: unless-stopped
     env_file:
       - ${PROJECT_CENTURY}
     volumes:
-      - ./backend:/code
-  #  ports:
-  #    - "${PORT}:5050"
+      - reforge_user_data:/code/static/uploads
     networks:
       - reforge_network
+
+  reforge-worker:
+    build: ./backend
+    container_name: ${PROJECT_CENTURY}-reforge-worker
+    restart: unless-stopped
+    working_dir: /code
+    environment:
+      - PYTHONPATH=/code
+    command: python -m app.workers.gemini_flashcards
+    env_file:
+      - ${PROJECT_CENTURY}
+    volumes:
+      - reforge_user_data:/code/static/uploads
+    depends_on:
+      - reforge-backend
+    networks:
+      - reforge_network
+volumes:
+  reforge_user_data:
+    name: reforge_user_data
+
 networks:
   reforge_network:
     external: true
