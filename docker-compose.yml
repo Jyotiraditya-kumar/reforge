@@ -1,6 +1,19 @@
 version: '3.8'
 
 services:
+  reforge-redis:
+    image: redis:7-alpine 
+    container_name: reforge-redis
+    command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
+    volumes:
+      - ./redis.conf:/usr/local/etc/redis/redis.conf
+    deploy:
+      resources:
+        limits:
+          memory: 150M 
+    networks:
+      - reforge_network
+
   reforge-backend:
     build: ./backend
     container_name: ${PROJECT_CENTURY}-reforge-backend
