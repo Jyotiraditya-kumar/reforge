@@ -85,40 +85,27 @@ export default function ReviewSession({ deck, onClose }) {
             <h2 className="text-sm md:text-lg font-bold text-white tracking-tight italic uppercase truncate max-w-[150px] md:max-w-none">{deck.name}</h2>
           </div>
           <div className="flex gap-2">
-  <div className="group relative">
-    <button 
-      onClick={() => setIsEditModalOpen(true)} 
-      className="p-2.5 bg-white/5 text-slate-400 hover:text-theme-primary hover:bg-theme-primary/10 hover:shadow-[0_0_15px_rgba(var(--theme-primary-rgb),0.3)] rounded-xl border border-white/5 transition-all duration-300"
-    >
-      <Edit3 size={14} />
-    </button>
-    <Tooltip label="Edit Data" />
-  </div>
+            <div className="group relative">
+              <button onClick={() => setIsEditModalOpen(true)} className="p-2.5 bg-white/5 text-slate-400 hover:text-theme-primary hover:bg-theme-primary/10 rounded-xl border border-white/5 transition-all duration-300">
+                <Edit3 size={14} />
+              </button>
+              <Tooltip label="Edit Data" />
+            </div>
 
-  <div className="group relative">
-    <button 
-      onClick={() => { 
-        setIsFlipped(false); 
-        setCards([...cards].sort(() => Math.random() - 0.5)); 
-        setCurrentIndex(0); 
-      }} 
-      className="p-2.5 bg-white/5 text-slate-400 hover:text-white hover:bg-white/10 hover:shadow-[0_0_15px_rgba(255,255,255,0.1)] rounded-xl border border-white/5 transition-all duration-300"
-    >
-      <Shuffle size={14} />
-    </button>
-    <Tooltip label="Randomize" />
-  </div>
+            <div className="group relative">
+              <button onClick={() => { setIsFlipped(false); setCards([...cards].sort(() => Math.random() - 0.5)); setCurrentIndex(0); }} className="p-2.5 bg-white/5 text-slate-400 hover:text-white hover:bg-white/10 rounded-xl border border-white/5 transition-all duration-300">
+                <Shuffle size={14} />
+              </button>
+              <Tooltip label="Randomize" />
+            </div>
 
-  <div className="group relative">
-    <button 
-      onClick={onClose} 
-      className="p-2.5 bg-red-500/10 text-red-500 hover:bg-red-600 hover:text-white hover:shadow-[0_0_15px_rgba(239,68,68,0.4)] rounded-xl border border-red-500/20 transition-all duration-300"
-    >
-      <X size={14} />
-    </button>
-    <Tooltip label="Exit Recall"  />
-  </div>
-</div>
+            <div className="group relative">
+              <button onClick={onClose} className="p-2.5 bg-red-500/10 text-red-500 hover:bg-red-600 hover:text-white rounded-xl border border-red-500/20 transition-all duration-300">
+                <X size={14} />
+              </button>
+              <Tooltip label="Exit Recall" />
+            </div>
+          </div>
         </div>
 
         <div className="mt-4 px-2">
@@ -135,26 +122,39 @@ export default function ReviewSession({ deck, onClose }) {
       <main className="flex-1 w-full flex flex-col items-center justify-center p-6 [perspective:1500px]">
         <motion.div
           key={currentIndex}
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1, rotateY: isFlipped ? 180 : 0 }}
+          initial={false}
+          animate={{ rotateY: isFlipped ? 180 : 0 }}
           transition={{ type: "spring", stiffness: 260, damping: 25 }}
           onClick={() => setIsFlipped(!isFlipped)}
-          className="w-full max-w-2xl aspect-[16/10] min-h-[320px] relative [transform-style:preserve-3d] cursor-pointer"
+          className="w-full max-w-2xl aspect-[16/10] min-h-[380px] relative [transform-style:preserve-3d] cursor-pointer"
         >
-          <div className="absolute inset-0 [backface-visibility:hidden] bg-slate-900 border-2 border-white/5 rounded-[2.5rem] flex flex-col shadow-2xl overflow-hidden">
-             <CardLabel title="Challenge" isBack={false} />
-             <div className="flex-1 flex items-center justify-center p-8 md:p-16 overflow-y-auto custom-scrollbar">
-               <div className="w-full text-center text-slate-100 text-lg md:text-xl font-medium leading-relaxed">
+          <div 
+            className="absolute inset-0 bg-slate-900 border-2 border-white/5 rounded-[2.5rem] flex flex-col shadow-2xl overflow-hidden"
+            style={{ backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden' }}
+          >
+             <CardLabel title="Challenge" isBack={false} bgColor="bg-slate-900" />
+             <div className="flex-1 flex flex-col overflow-y-auto custom-scrollbar p-8 md:p-12">
+               <div className="w-full max-w-lg mx-auto my-auto text-center text-slate-100 text-lg md:text-xl font-medium leading-relaxed">
                  <MarkdownRenderer content={cards[currentIndex]?.front} />
                </div>
              </div>
           </div>
 
-          <div className="absolute inset-0 [backface-visibility:hidden] [transform:rotateY(180deg)] bg-[#050810] border-2 border-theme-primary/30 rounded-[2.5rem] flex flex-col shadow-2xl overflow-hidden">
-             <CardLabel title="Solution" isBack={true} tags={cards[currentIndex]?.tags} />
-             <div className="flex-1 flex items-center justify-center p-8 md:p-16 overflow-y-auto custom-scrollbar">
-               <div className="w-full text-center text-slate-200 text-lg md:text-xl font-medium leading-relaxed">
-                 <MarkdownRenderer content={cards[currentIndex]?.back} />
+          <div 
+            className="absolute inset-0 bg-gradient-to-br from-slate-950 via-[#0a0f1d] to-indigo-950/30 border-2 border-theme-primary/20 rounded-[2.5rem] flex flex-col shadow-[0_0_50px_rgba(var(--theme-primary-rgb),0.1)] overflow-hidden"
+            style={{ 
+              backfaceVisibility: 'hidden', 
+              WebkitBackfaceVisibility: 'hidden',
+              transform: 'rotateY(180deg)' 
+            }}
+          >
+             <CardLabel title="Solution" isBack={true} tags={cards[currentIndex]?.tags} bgColor="bg-[#080d19]" />
+             
+             <div className="flex-1 flex flex-col overflow-y-auto custom-scrollbar p-8 md:p-12 pt-24">
+               <div className="w-full max-w-lg mx-auto my-auto text-left text-slate-200">
+                 <div className="prose prose-invert prose-sm md:prose-base max-w-none flex flex-col items-start">
+                    <MarkdownRenderer content={cards[currentIndex]?.back} />
+                 </div>
                </div>
              </div>
           </div>
@@ -188,27 +188,26 @@ export default function ReviewSession({ deck, onClose }) {
       <CreateCardModal 
         isOpen={isEditModalOpen} 
         onClose={() => setIsEditModalOpen(false)}
-        deckId={deck.id}
+        listId={deck.id}
         initialData={cards[currentIndex]}
-        mode="edit"
         onCreated={fetchCards}
       />
     </div>
   );
 }
 
-function CardLabel({ title, isBack, tags = [] }) {
+function CardLabel({ title, isBack, tags = [], bgColor = "bg-slate-900" }) {
   return (
-    <div className="absolute top-6 left-0 right-0 px-8 flex justify-between items-start pointer-events-none z-10">
+    <div className={`absolute top-0 left-0 right-0 px-8 py-6 flex justify-between items-start pointer-events-none z-20 ${bgColor} border-b border-white/5 shadow-sm`}>
       <div className="flex items-center gap-2 text-slate-500">
         {isBack ? <Sparkles size={11} className="text-theme-primary" /> : <div className="w-1.5 h-1.5 rounded-full bg-theme-primary/50" />}
         <span className="text-[9px] font-black uppercase tracking-[0.2em]">{title}</span>
       </div>
       
       {isBack && tags?.length > 0 && (
-        <div className="flex flex-wrap gap-1 justify-end max-w-[60%]">
+        <div className="flex flex-wrap gap-1 justify-end max-w-[70%]">
           {tags.map((tag, i) => (
-            <span key={i} className="px-2 py-0.5 rounded-md text-[7px] font-black uppercase tracking-widest bg-theme-primary/10 border-l-2 border-theme-primary text-white/50 backdrop-blur-sm">
+            <span key={i} className="px-2 py-0.5 rounded-md text-[7px] font-black uppercase tracking-widest bg-theme-primary/20 border-l-2 border-theme-primary text-theme-primary/90 backdrop-blur-sm shadow-sm">
               {tag}
             </span>
           ))}
