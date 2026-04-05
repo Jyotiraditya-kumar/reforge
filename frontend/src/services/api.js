@@ -54,6 +54,7 @@ export const adminAPI = {
     createTask:          (payload) => api.post('/admin/neural/tasks', payload),    
     getWorkspaceLists:   (workspaceId) => api.get(`/admin/workspaces/${workspaceId}/lists`),    
     commitTask:          (taskId) => api.post(`/admin/neural/tasks/${taskId}/commit`),
+    purgeCache:          (pattern = null) => api.post('/admin/purge-cache', { pattern }),
 };
 
 

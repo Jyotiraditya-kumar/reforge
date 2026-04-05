@@ -4,6 +4,7 @@ services:
   reforge-redis:
     image: redis:7-alpine 
     container_name: reforge-redis
+    restart: unless-stopped
     command: ["redis-server", "/usr/local/etc/redis/redis.conf"]
     volumes:
       - ./redis.conf:/usr/local/etc/redis/redis.conf

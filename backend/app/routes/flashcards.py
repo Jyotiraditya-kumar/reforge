@@ -28,8 +28,8 @@ def get_cards_in_list(list_id):
     } for c in cards])
 
 @flashcards_bp.route('list/<int:list_id>/cards', methods=['POST'])
-@de_cache("/flashcards/list/{list_id}/cards")
-@de_cache("/flashcards/tags/global")
+@de_cache("/flashcards/list/{list_id}/cards*")
+@de_cache("/flashcards/tags/global*")
 def add_card(list_id):
     data = request.get_json()
     
@@ -51,7 +51,7 @@ def add_card(list_id):
 
 @flashcards_bp.route('/card/<int:card_id>', methods=['PUT'])
 @de_cache("/flashcards/list/*") 
-@de_cache("/flashcards/tags/global")
+@de_cache("/flashcards/tags/global*")
 def edit_card(card_id):
     data = request.get_json()
     card = db.session.query(Flashcard).get(card_id)
@@ -106,8 +106,8 @@ def process_bulk_upload(file_bytes):
 
 
 @flashcards_bp.route('/<int:list_id>/bulk-import', methods=['POST'])
-@de_cache("/flashcards/list/{list_id}/cards")  
-@de_cache("/flashcards/tags/global")
+@de_cache("/flashcards/list/{list_id}/cards*")  
+@de_cache("/flashcards/tags/global*")
 def bulk_import_cards(list_id):
     if 'file' not in request.files:
         return jsonify({"error": "No file provided"}), 400
@@ -138,8 +138,8 @@ def bulk_import_cards(list_id):
     
 
 @flashcards_bp.route('/list/<int:list_id>', methods=['DELETE'])
-@de_cache("/flashcards/list/{list_id}/cards")
-@de_cache("/workspaces/*/flashcard-lists")
+@de_cache("/flashcards/list/{list_id}/cards*")
+@de_cache("/workspaces/*/flashcard-lists*")
 def delete_list(list_id):
     deck = db.session.query(FlashcardList).get_or_404(list_id)
     db.session.query(Flashcard).filter_by(list_id=list_id).delete()
