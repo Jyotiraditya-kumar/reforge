@@ -11,7 +11,7 @@ from datetime import datetime, timedelta
 import requests
 from concurrent.futures import ThreadPoolExecutor
 from flask import current_app
-from app.utils.decorators import cache_response
+from app.utils.decorators import cache_response, de_cache
 from app import redis as redis_client
 admin_bp = Blueprint("api/admin", __name__)
 
@@ -247,6 +247,9 @@ def get_workspace_lists(ws_id):
 
 @admin_bp.route('/neural/tasks/<int:task_id>/commit', methods=['POST'])
 @admin_required
+@de_cache("/flashcards/list/*/cards*")  
+@de_cache("/flashcards/tags/global*")
+@de_cache("/workspaces/*/flashcard-lists*")
 def commit_task(task_id):
     task = db.session.get(FlashcardTask, task_id)
     
@@ -262,6 +265,7 @@ def commit_task(task_id):
             new_list = FlashcardList(
                 name=metadata.get('list_name'),
                 workspace_id=task.workspace_id,
+                description=task.result_json.get('description', None)
             )
             db.session.add(new_list)
             db.session.flush()  
@@ -323,5 +327,20 @@ def create_ai_prompt():
 def purge_system_cache():
     if not current_user.is_admin:
         return jsonify({"error": "Unauthorized"}), 403    
-    redis_client.flushdb()
-    return jsonify({"message": "Neural cache purged successfully"}), 200
+    data = request.get_json() or {}
+    pattern = data.get('pattern') 
+
+    try:
+        if pattern:
+            # Targeted Purge
+            count = 0
+            for key in redis_client.scan_iter(match=pattern):
+                redis_client.delete(key)
+                count += 1
+            return jsonify({"message": f"Purged {count} keys matching pattern."}), 200
+        else:
+            redis_client.flushdb()
+            return jsonify({"message": "Redis Cache Cleared."}), 200
+            
+    except Exception as e:
+        return jsonify({"error": str(e)}), 500
