@@ -12,6 +12,7 @@ import LinkValidator from './components/LinkValidator';
 import DataSanitizer from './components/DataSanitizer';
 import GeminiGenerator from './components/GeminiGenerator'; 
 import { adminAPI, workspaceAPI } from '@services/api';
+import CacheManager from './components/CacheManager';
 
 export default function AdminDashboard() {
   const [activeTab, setActiveTab] = useState('neural'); 
@@ -69,6 +70,13 @@ export default function AdminDashboard() {
       color: 'text-purple-400',
       description: 'Database Integrity & Normalization'
     },
+    { 
+    id: 'cache-manager', 
+    label: 'Neural Cache', 
+    icon: Database, 
+    color: 'text-red-400',
+    description: 'Redis Invalidation & Memory Management'
+  },
   ];
 
   if (loading) {
@@ -163,6 +171,7 @@ export default function AdminDashboard() {
           {activeTab === 'health' && <HealthMonitor />}
           {activeTab === 'links' && <LinkValidator />}
           {activeTab === 'data' && <DataSanitizer workspaces={workspaces} />}
+          {activeTab === 'cache-manager' && <CacheManager />}
         </div>
 
       </div>
