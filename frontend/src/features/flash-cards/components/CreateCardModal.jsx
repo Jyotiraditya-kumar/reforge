@@ -1,6 +1,6 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
 import { 
-  X, PlusSquare, Sparkles, Eye, Edit3, 
+  X, PlusSquare, Sparkles, Eye, Edit3, FileText,
   Bold, Italic, Code, Sigma, List, Heading1, Save, Trash2, Hash, ChevronRight 
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -16,6 +16,8 @@ export default function CreateCardModal({ isOpen, onClose, listId, onCreated, in
   const [activeTab, setActiveTab] = useState('write');
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [csvInput, setCsvInput] = useState("");
+  const [showCsvInput, setShowCsvInput] = useState(false);
   const textareaRef = useRef(null);
   const suggestionRef = useRef(null);
 
@@ -28,6 +30,8 @@ export default function CreateCardModal({ isOpen, onClose, listId, onCreated, in
       });
       setActiveTab('write');
       setTagInput("");
+      setCsvInput("");
+      setShowCsvInput(false);
       
       const fetchTags = async () => {
         try {
@@ -38,6 +42,45 @@ export default function CreateCardModal({ isOpen, onClose, listId, onCreated, in
       fetchTags();
     }
   }, [initialData, isOpen]);
+
+  const handleParseCsv = () => {
+    if (!csvInput.trim()) return;
+    try {
+      const lines = csvInput.trim().split(/\r?\n/).filter(line => line.trim());
+      if (lines.length < 2) return alert("Header and data row required.");
+
+      const splitCsvLine = (line) => {
+        const result = [];
+        let current = '', inQuotes = false;
+        for (let i = 0; i < line.length; i++) {
+          if (line[i] === '"' && line[i + 1] === '"') { current += '"'; i++; }
+          else if (line[i] === '"') inQuotes = !inQuotes;
+          else if (line[i] === ',' && !inQuotes) { result.push(current.trim()); current = ''; }
+          else current += line[i];
+        }
+        result.push(current.trim());
+        return result;
+      };
+
+      const headers = splitCsvLine(lines[0]).map(h => h.toLowerCase());
+      const dataValues = splitCsvLine(lines[1]);
+      const colMap = {
+        front: headers.findIndex(h => h.includes('front') || h.includes('question')),
+        back: headers.findIndex(h => h.includes('back') || h.includes('answer') || h.includes('explanation')),
+        tags: headers.findIndex(h => h.includes('tag') || h.includes('topic'))
+      };
+
+      if (colMap.front === -1 || colMap.back === -1) return alert("Headers must include 'front' and 'back'.");
+      const clean = (str) => str ? str.replace(/\\n/g, '\n').replace(/^"|"$/g, '') : '';
+
+      setFormData({
+        front: clean(dataValues[colMap.front]),
+        back: clean(dataValues[colMap.back]),
+        tags: colMap.tags !== -1 ? clean(dataValues[colMap.tags]).split(/[, ]+/).filter(t => t) : []
+      });
+      setShowCsvInput(false);
+    } catch (err) { alert("Parsing Error. Check quotes and headers."); }
+  };
 
   const filteredSuggestions = useMemo(() => {
     const input = tagInput.trim().toLowerCase();
@@ -111,11 +154,25 @@ export default function CreateCardModal({ isOpen, onClose, listId, onCreated, in
                 <p className="text-[9px] text-slate-500 font-bold uppercase tracking-widest mt-1">Vault Sector: {listId}</p>
               </div>
             </div>
-            <button onClick={onClose} className="text-slate-500 hover:text-white transition-all p-2 bg-slate-800/50 rounded-xl border border-white/5"><X size={20} /></button>
+            <div className="flex gap-2">
+              {!initialData && (
+                <button type="button" onClick={() => setShowCsvInput(!showCsvInput)}
+                  className={`flex items-center gap-2 px-4 py-2 rounded-xl border text-[10px] font-black transition-all ${showCsvInput ? 'bg-theme-primary text-slate-950 border-theme-primary' : 'bg-slate-800 text-slate-400 border-white/5 hover:text-white'}`}>
+                  <FileText size={14} /> {showCsvInput ? 'CLOSE' : 'CSV INGEST'}
+                </button>
+              )}
+              <button onClick={onClose} className="text-slate-500 hover:text-white transition-all p-2 bg-slate-800/50 rounded-xl border border-white/5"><X size={20} /></button>
+            </div>
           </div>
 
           <form onSubmit={handleSubmit} className="p-6 md:p-8 space-y-6 overflow-y-auto custom-scrollbar">
-            
+            {showCsvInput && (
+              <div className="bg-slate-950/50 p-4 rounded-3xl border border-dashed border-slate-700 space-y-3 mb-4">
+                <textarea value={csvInput} onChange={(e) => setCsvInput(e.target.value)} placeholder='front,back,tags\n"Question","Solution","Math"' className="w-full bg-slate-950 border border-slate-800 rounded-2xl p-4 text-xs font-mono text-indigo-300 min-h-[100px] focus:outline-none" />
+                <button type="button" onClick={handleParseCsv} className="w-full py-3 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-[10px] font-black uppercase tracking-widest">Parse & Fill</button>
+              </div>
+            )}
+
             <div className="space-y-3 relative">
               <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1 flex items-center gap-2">
                 <Hash size={12} className="text-theme-primary" /> Classifications
@@ -172,52 +229,49 @@ export default function CreateCardModal({ isOpen, onClose, listId, onCreated, in
             </div>
 
             <div className="space-y-3">
-              <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">Front (Concept)</label>
-              <input 
+              <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] ml-1">Front (Concept / Question)</label>
+              <textarea 
                 required value={formData.front}
                 onChange={(e) => setFormData({...formData, front: e.target.value})}
                 placeholder="e.g. Master Theorem Case 1"
-                className="w-full bg-slate-950/50 border border-slate-800 rounded-[1.5rem] px-6 py-4 text-slate-100 focus:outline-none focus:border-theme-primary/40 focus:bg-slate-950 transition-all font-bold"
+                className="w-full bg-slate-950/50 border border-slate-800 rounded-[1.5rem] px-6 py-4 text-slate-100 focus:outline-none focus:border-theme-primary/40 focus:bg-slate-950 transition-all font-bold min-h-[100px] resize-none"
               />
             </div>
 
             <div className="space-y-3">
               <div className="flex justify-between items-center px-1">
-                <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Back (Explanation)</label>
+                <label className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em]">Back (Explanation / Solution)</label>
                 <div className="flex bg-slate-950 rounded-xl p-1 border border-slate-800 scale-90 md:scale-100">
                   <button type="button" onClick={() => setActiveTab('write')} className={`px-4 py-2 rounded-lg text-[10px] font-black transition-all flex items-center gap-2 ${activeTab === 'write' ? 'bg-slate-800 text-theme-primary shadow-lg' : 'text-slate-600'}`}><Edit3 size={12} /> WRITE</button>
                   <button type="button" onClick={() => setActiveTab('preview')} className={`px-4 py-2 rounded-lg text-[10px] font-black transition-all flex items-center gap-2 ${activeTab === 'preview' ? 'bg-slate-800 text-theme-primary shadow-lg' : 'text-slate-600'}`}><Eye size={12} /> PREVIEW</button>
                 </div>
               </div>
 
-              <div className={`relative min-h-[220px] w-full bg-slate-950/50 border border-slate-800 transition-all overflow-hidden ${activeTab === 'write' ? 'rounded-[1.5rem]' : 'rounded-[1.5rem]'}`}>
-                {activeTab === 'write' && (
-                  <div className="flex flex-wrap items-center gap-1 p-2 bg-slate-900/50 border-b border-slate-800">
-                    <ToolbarButton icon={<Sigma size={14}/>} onClick={() => insertSnippet("$$", "$$")} title="Math Block" />
-                    <ToolbarButton icon={<span className="text-[10px] font-bold">$</span>} onClick={() => insertSnippet("$", "$")} title="Inline Math" />
-                    <ToolbarButton icon={<Code size={14}/>} onClick={() => insertSnippet("```\n", "\n```")} />
-                    <div className="w-[1px] h-4 bg-slate-800 mx-1" />
-                    <ToolbarButton icon={<Bold size={14}/>} onClick={() => insertSnippet("**", "**")} />
-                    <ToolbarButton icon={<List size={14}/>} onClick={() => insertSnippet("- ", "")} />
-                  </div>
-                )}
-                <AnimatePresence mode="wait">
-                  {activeTab === 'write' ? (
-                    <motion.textarea
-                      key="write" ref={textareaRef}
-                      initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
+              <div className={`relative min-h-[250px] w-full bg-slate-950/50 border border-slate-800 transition-all overflow-hidden rounded-[1.5rem]`}>
+                {activeTab === 'write' ? (
+                  <div className="flex flex-col h-full">
+                    <div className="flex flex-wrap items-center gap-1 p-2 bg-slate-900/50 border-b border-slate-800">
+                      <ToolbarButton icon={<Sigma size={14}/>} onClick={() => insertSnippet("$$", "$$")} title="Math Block" />
+                      <ToolbarButton icon={<span className="text-[10px] font-bold">$</span>} onClick={() => insertSnippet("$", "$")} title="Inline Math" />
+                      <ToolbarButton icon={<Code size={14}/>} onClick={() => insertSnippet("```\n", "\n```")} />
+                      <div className="w-[1px] h-4 bg-slate-800 mx-1" />
+                      <ToolbarButton icon={<Bold size={14}/>} onClick={() => insertSnippet("**", "**")} />
+                      <ToolbarButton icon={<List size={14}/>} onClick={() => insertSnippet("- ", "")} />
+                    </div>
+                    <textarea
+                      ref={textareaRef}
                       required value={formData.back}
                       onChange={(e) => setFormData({...formData, back: e.target.value})}
-                      className="w-full h-full min-h-[220px] bg-transparent p-6 text-slate-300 focus:outline-none resize-none font-mono text-sm leading-relaxed"
+                      className="w-full flex-1 bg-transparent p-6 text-slate-300 focus:outline-none resize-none font-mono text-sm leading-relaxed"
                     />
-                  ) : (
-                    <motion.div key="preview" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}
-                      className="w-full h-full min-h-[220px] p-6 overflow-y-auto custom-scrollbar"
-                    >
+                  </div>
+                ) : (
+                  <div className="p-8 text-left flex flex-col items-start h-full overflow-y-auto custom-scrollbar">
+                    <div className="prose prose-invert prose-sm max-w-none text-left w-full items-start flex flex-col">
                       <MarkdownRenderer content={formData.back || "*Empty response...*"} />
-                    </motion.div>
-                  )}
-                </AnimatePresence>
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 
