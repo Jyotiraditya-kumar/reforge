@@ -209,7 +209,7 @@ export default function ReviewCard({ problem, onUpdate, onArchive }) {
 
         {isExpanded && (
           <div className="mt-4 pt-4 border-t border-slate-800/50 animate-in fade-in slide-in-from-bottom-2 duration-500">
-            <NoteEditor md_mode={'preview'} content={noteContent} height={'auto'} writeDisabled={true} />
+            <NoteEditor md_mode={'preview'} content={noteContent} height={'200px'} writeDisabled={true} />
           </div>
         )}
       </div>
