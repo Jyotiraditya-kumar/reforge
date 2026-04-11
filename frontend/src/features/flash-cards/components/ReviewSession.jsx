@@ -173,16 +173,16 @@ export default function ReviewSession({ deck, onClose }) {
         </div>
       </main>
 
-      <footer className="w-full flex items-center justify-center gap-8 pt-4 pb-28 md:pb-12 shrink-0 bg-gradient-to-t from-black/40 to-transparent">
-        <button onClick={handlePrev} className="p-4 bg-slate-900 text-slate-500 hover:text-white rounded-full border border-white/5 active:scale-75 transition-all"><ChevronLeft size={24} /></button>
+      <footer className="w-full flex items-center justify-center gap-4 md:gap-8 pt-4 pb-28 md:pb-12 shrink-0 bg-gradient-to-t from-black/40 to-transparent">
+        <button onClick={handlePrev} className="p-6 md:p-4 bg-slate-900 text-slate-500 hover:text-white rounded-full border border-white/5 active:scale-75 transition-all"><ChevronLeft size={24} /></button>
         
-        <div className="flex flex-col items-center bg-slate-900/80 px-10 py-3 rounded-2xl border border-white/10 shadow-xl backdrop-blur-xl">
+        <div className="flex flex-col items-center bg-slate-900/80 px-6 md:px-10 py-3 rounded-2xl border border-white/10 shadow-xl backdrop-blur-xl">
             <span className="text-2xl font-black text-white leading-none tabular-nums">{currentIndex + 1}</span>
             <div className="w-8 h-[1px] bg-white/5 my-2" />
             <span className="text-[10px] font-black text-slate-600 uppercase tracking-widest">{cards.length}</span>
         </div>
 
-        <button onClick={handleNext} className="p-4 bg-slate-900 text-slate-500 hover:text-white rounded-full border border-white/5 active:scale-75 transition-all"><ChevronRight size={24} /></button>
+        <button onClick={handleNext} className="p-6 md:p-4 bg-slate-900 text-slate-500 hover:text-white rounded-full border border-white/5 active:scale-75 transition-all"><ChevronRight size={24} /></button>
       </footer>
 
       <CreateCardModal 

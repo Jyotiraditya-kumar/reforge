@@ -30,6 +30,7 @@ def get_cards_in_list(list_id):
 @flashcards_bp.route('list/<int:list_id>/cards', methods=['POST'])
 @de_cache("/flashcards/list/{list_id}/cards*")
 @de_cache("/flashcards/tags/global*")
+@de_cache("/workspaces/*/flashcard-lists*")
 def add_card(list_id):
     data = request.get_json()
     

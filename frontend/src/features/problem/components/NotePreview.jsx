@@ -1,6 +1,13 @@
 import React, { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import remarkMath from 'remark-math';
+import rehypeKatex from 'rehype-katex';
+import rehypeHighlight from 'rehype-highlight'; 
+import 'katex/dist/katex.min.css';
+import 'highlight.js/styles/atom-one-dark.css'; 
+import remarkBreaks from 'remark-breaks';
+import rehypeRaw from 'rehype-raw';
 
 const NoteEditor = ({ content, onChange,md_mode='preview', ...props }) => {
   const [mode, setMode] = useState(md_mode); 
@@ -40,7 +47,16 @@ const NoteEditor = ({ content, onChange,md_mode='preview', ...props }) => {
         ) : (
           <div className="prose prose-invert prose-sm max-w-none text-left">
   {content ? (
-    <ReactMarkdown remarkPlugins={[remarkGfm]}>{content}</ReactMarkdown>
+    <ReactMarkdown 
+            remarkPlugins={[remarkMath,remarkBreaks,remarkGfm]} 
+            rehypePlugins={[
+              rehypeKatex, 
+              rehypeRaw,
+              [rehypeHighlight, { ignoreMissing: true }] 
+            ]}
+          >
+            {content}
+          </ReactMarkdown>
   ) : (
     <p className="text-slate-500 italic">Nothing to preview...</p>
   )}
